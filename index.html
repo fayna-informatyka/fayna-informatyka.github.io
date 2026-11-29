@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self'; connect-src https://vitaliytraschenko.goatcounter.com">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self'; connect-src https://vitaliytraschenko.goatcounter.com https://zrpxdwhqprnuwwciusjv.supabase.co">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
@@ -85,6 +85,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .card p{margin:0 0 16px;color:var(--muted);font-size:1rem;flex:1}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .grade{font-weight:800;font-size:.95rem}
+.lk{font:inherit;font-weight:800;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:4px 10px;border:3px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;margin-left:auto}.lk[aria-pressed="true"]{background:#FFE0E8}.lk .lh{font-size:1.05rem;line-height:1}.lk.pop .lh{animation:lkp .4s}@keyframes lkp{40%{transform:scale(1.5)}}.lk[hidden]{display:none}
 .go{font:inherit;font-weight:800;text-decoration:none;background:var(--mint);color:#10304A;border:3px solid var(--line);border-radius:12px;padding:6px 16px}
 .go.soon{background:transparent;color:var(--muted);border-style:dashed}
 .empty{padding:30px;border:3px dashed var(--line);border-radius:24px;text-align:center}
@@ -698,6 +699,21 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(m){return {"&":"&amp
 var ALLOW=["claude.ai"];
 function safeUrl(u){try{var o=new URL(u);return o.protocol==="https:"&&ALLOW.indexOf(o.hostname)>-1?o.href:""}catch(e){return""}}
 function safeCol(c){return/^#[0-9a-fA-F]{3,8}$/.test(c)?c:"#FFC93C"}
+/* лайки (Supabase): база зберігає лише назву застосунку й кількість */
+var LK={url:"https://zrpxdwhqprnuwwciusjv.supabase.co",key:"sb_publishable_gwS-q5pZ5QoBsrJLElAo1w_7wKBg_Mn"},LIKES=null,LKBUSY={},MYLK={};
+try{MYLK=JSON.parse(localStorage.getItem("fi_likes")||"{}")||{}}catch(e){MYLK={}}
+function likeable(a){return a.cat!=="Олімпіада"&&a.cat!=="Практичні завдання"}
+function likeBtn(a){if(!LIKES||!likeable(a)||!(a.title in LIKES))return"";var on=!!MYLK[a.title];
+ return'<button class="lk" type="button" data-lk="'+esc(a.title)+'" aria-pressed="'+on+'" aria-label="'+(on?"Прибрати вподобання":"Подобається")+': '+esc(a.title)+'. Вподобань: '+LIKES[a.title]+'" title="'+(on?"Прибрати лайк":"Подобається!")+'"><span class="lh" aria-hidden="true">'+(on?"❤️":"🤍")+'</span><span class="lc">'+LIKES[a.title]+'</span></button>'}
+function lkReq(path,body){var o={headers:{apikey:LK.key}};if(body){o.method="POST";o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)}
+ return fetch(LK.url+"/rest/v1/"+path,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function lkLoad(){lkReq("likes?select=app,n").then(function(rows){if(!Array.isArray(rows))return;LIKES={};rows.forEach(function(r){LIKES[r.app]=r.n});cards()}).catch(function(){})}
+function lkToggle(b){var t=b.getAttribute("data-lk");if(LKBUSY[t]||!LIKES)return;var on=!MYLK[t],d=on?1:-1;LKBUSY[t]=1;
+ LIKES[t]=Math.max(0,(LIKES[t]||0)+d);if(on)MYLK[t]=1;else delete MYLK[t];try{localStorage.setItem("fi_likes",JSON.stringify(MYLK))}catch(e){}
+ upd();if(on){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+ lkReq("rpc/bump_like",{p_app:t,p_delta:d}).then(function(n){if(typeof n==="number"){LIKES[t]=n;upd()}}).catch(function(){LIKES[t]=Math.max(0,LIKES[t]-d);if(on)delete MYLK[t];else MYLK[t]=1;try{localStorage.setItem("fi_likes",JSON.stringify(MYLK))}catch(e){}upd()}).then(function(){LKBUSY[t]=0});
+ function upd(){var x=document.querySelector('.lk[data-lk="'+t.replace(/["\\]/g,"\\$&")+'"]');if(!x)return;var m=!!MYLK[t];x.setAttribute("aria-pressed",String(m));x.querySelector(".lh").textContent=m?"❤️":"🤍";x.querySelector(".lc").textContent=LIKES[t];
+  x.title=m?"Прибрати лайк":"Подобається!";x.setAttribute("aria-label",(m?"Прибрати вподобання":"Подобається")+": "+t+". Вподобань: "+LIKES[t])}}
 function cards(){
   if(cur==="Практичні завдання")return pracPanel();
   var list=APPS.filter(function(a){return cur==="Усі"||a.cat===cur});
@@ -708,10 +724,10 @@ function cards(){
       : '<span class="go soon">Скоро</span>';
     return '<article class="card">'+(isNew(a)?'<span class="new">NEW</span>':'')+'<div class="ico" style="background:'+safeCol(a.color)+'" aria-hidden="true">'+esc(a.icon)+'</div>'+
       '<h3>'+esc(a.title)+'</h3><p>'+esc(a.desc)+'</p>'+
-      '<div class="meta"><span class="grade">'+esc(a.grade)+'</span>'+link+'</div></article>';
+      '<div class="meta"><span class="grade">'+esc(a.grade)+'</span>'+likeBtn(a)+link+'</div></article>';
   }).join("");
 }
-chips(); cards(); pracRestore();
+chips(); cards(); pracRestore(); lkLoad();
 (function(){var b=H("cpyMail");if(!b)return;b.onclick=function(){var t="vitaliytraschenko@gmail.com",ok=function(){b.textContent="✅ Скопійовано";setTimeout(function(){b.textContent="📋 Скопіювати"},2000)};
  try{navigator.clipboard.writeText(t).then(ok,function(){fb()})}catch(e){fb()}
  function fb(){var x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy");ok()}catch(e){}x.remove()}}})();
@@ -719,7 +735,7 @@ chips(); cards(); pracRestore();
 var md=H("modal"),cl=null;
 function openG(t){stop();WHO="";try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:"гра: "+t,title:t,event:true})}catch(e){}H("mt").textContent=t;var mb=H("mb");mb.innerHTML="";mb.className="";GAMES[t](mb);md.hidden=false;var f=md.requestFullscreen&&md.requestFullscreen();if(f&&f.catch)f.catch(function(){});H("mx").focus()}
 function closeG(){stop();md.hidden=true;H("mb").innerHTML="";if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}
-grid.addEventListener("click",function(e){var t=e.target.closest("[data-g]");if(t)return openG(t.getAttribute("data-g"));if(e.target.closest("[data-pr]")){cur="Практичні завдання";chips();cards()}});
+grid.addEventListener("click",function(e){var lb=e.target.closest("[data-lk]");if(lb)return lkToggle(lb);var t=e.target.closest("[data-g]");if(t)return openG(t.getAttribute("data-g"));if(e.target.closest("[data-pr]")){cur="Практичні завдання";chips();cards()}});
 H("mx").onclick=closeG;md.addEventListener("click",function(e){if(e.target===md)closeG()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!md.hidden)closeG()});
 /* mascot */
