@@ -23,7 +23,7 @@ button{font:inherit;cursor:pointer}
 .btn.w{background:#fff}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
 .btn.g{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
 .btn:focus-visible,.tab:focus-visible,.lvb:focus-visible,.src:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
-.btn[hidden],#tip[hidden],.ov[hidden],.steps[hidden],#touch[hidden]{display:none}
+.btn[hidden],#tip[hidden],.ov[hidden],.steps[hidden]{display:none}
 #field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;background:radial-gradient(circle at 30% 0,#FFFFFF 0,#F4EEFF 50%,#E7DCFF 100%)}
 .task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px 18px;font-weight:900;font-size:clamp(1.15rem,2.6vw,1.6rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:900px}
 .task small{display:block;font-size:.65em;font-weight:800;color:#5B6490;margin-top:2px}
@@ -93,8 +93,7 @@ kbd{display:inline-block;min-width:34px;padding:3px 8px;border:3px solid var(--i
   <div class="task" id="task"></div>
   <div class="steps" id="steps"></div>
   <div class="stage" id="stage"></div>
-  <div class="ctrl"><span id="touch" hidden><button class="btn w" id="tC" type="button">📋 Копіювати</button> <button class="btn w" id="tV" type="button">📥 Вставити</button> <button class="btn w" id="tB" type="button">⌫ Видалити</button></span>
-   <button class="btn g" id="okB" type="button" hidden>Готово ✅</button></div>
+  <div class="ctrl"><button class="btn g" id="okB" type="button" hidden>Готово ✅</button></div>
  </div>
  <div id="tip" hidden></div>
  <div class="ov" id="ov"></div>
@@ -151,8 +150,7 @@ function start(L,s){var p=P(L,s);ov.hidden=true;
  $("cc").style.fontSize="1rem";
  var box=$("box");p.items.forEach(function(it){for(var k=0;k<it.have;k++){var d=document.createElement("span");d.className="it old";d.textContent=it.t.e;box.appendChild(d)}});
  [].forEach.call(document.querySelectorAll(".src"),function(el){el.onclick=function(){selectSrc(el)};el.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();selectSrc(el)}}});
- $("okB").hidden=p.auto;$("okB").disabled=false;steps();
- if(window.matchMedia&&matchMedia("(pointer:coarse)").matches&&!S.kb)$("touch").hidden=false}
+ $("okB").hidden=p.auto;$("okB").disabled=false;steps();}
 function cap(x){return x.replace(/^[^А-ЯІЇЄҐа-яіїєґ]+/,"")}
 function selectSrc(el){[].forEach.call(document.querySelectorAll(".src"),function(z){z.classList.remove("sel")});el.classList.add("sel");
  try{var r=document.createRange();r.selectNodeContents(el);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(r)}catch(_){}
@@ -179,13 +177,13 @@ function steps(){var el=$("steps");if(!S||S.p.hints===0){el.hidden=true;return}e
  el.innerHTML=st.map(function(t,i){return'<span class="step'+(S.p.hints===2?(i<n?" ok":i===Math.min(n,2)?" now":""):"")+'">'+t+'</span>'}).join("")}
 var lastK=0;
 document.addEventListener("keydown",function(e){if(!ov.hidden||!S)return;var mod=e.ctrlKey||e.metaKey;
- if(mod&&e.code==="KeyC"){S.kb=true;$("touch").hidden=true;lastK=Date.now();doCopy()}
- else if(mod&&e.code==="KeyV"){e.preventDefault();S.kb=true;$("touch").hidden=true;lastK=Date.now();doPaste()}
+ if(mod&&e.code==="KeyC"){lastK=Date.now();doCopy()}
+ else if(mod&&e.code==="KeyV"){e.preventDefault();lastK=Date.now();doPaste()}
  else if((e.key==="Backspace"||e.key==="Delete")&&!mod){e.preventDefault();doBack()}
  else if(e.key==="Escape"){menu()}});
 document.addEventListener("copy",function(){if(S&&ov.hidden&&Date.now()-lastK>400)doCopy()});
 document.addEventListener("paste",function(e){if(S&&ov.hidden&&Date.now()-lastK>400){e.preventDefault();doPaste()}});
-$("okB").onclick=check;$("tC").onclick=doCopy;$("tV").onclick=doPaste;$("tB").onclick=doBack;
+$("okB").onclick=check;
 function stars(){return S.err===0?3:S.err<=2?2:1}
 function finish(){$("tip").hidden=true;var st=stars(),key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;saveBest()}
  var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s,ins=S.pastes;
