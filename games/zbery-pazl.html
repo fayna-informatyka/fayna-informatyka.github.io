@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>Збери пазл</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--coral:#FF6B8B;--mint:#27C9A0;--sky:#4CB5F5;--cream:#FFF4D6;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:#E9F1FF}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#2B3A7A;border-bottom:4px solid #1F2A5C;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}
+.sp{flex:1}
+button{font:inherit;cursor:pointer}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.w{background:#fff}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+.btn:focus-visible,.tab:focus-visible,.lvb:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+#field{position:relative;flex:1;overflow:hidden;touch-action:none;background:radial-gradient(circle at 20% 10%,#F6F9FF 0,#E3ECFF 60%,#D6E2FF 100%)}
+#board{position:absolute;border:4px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 6px 0 rgba(31,42,92,.35)}
+#tray{position:absolute;border:3px dashed #A9B8E8;border-radius:18px;pointer-events:none}
+.pc{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.pc.drag{filter:drop-shadow(0 10px 10px rgba(31,42,92,.35))}
+.pc.lock{transition:transform .15s ease-out}
+#tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:900;max-width:min(92%,560px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.05rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip[hidden],.ov[hidden]{display:none}
+.ov{position:absolute;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:840px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{border-radius:16px;border:3px solid var(--ink);background:#fff;color:var(--ink);font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 0 var(--ink)}
+.lvb img{width:100%;max-width:84px;aspect-ratio:1;border-radius:10px;display:block}
+.lvb .no{font-size:.95rem}.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#EAF1FF;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.done-img{width:min(260px,60vw);border-radius:18px;border:4px solid var(--ink);display:block;margin:8px auto}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:560px){.pill{padding:4px 10px;font-size:.95rem}.lvname{font-size:.95rem}.panel{padding:16px}.lvls{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-reduced-motion:reduce){.pc.lock{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span>
+  <span class="sp"></span>
+  <span class="pill" aria-label="Складено шматочків">🧩 <b id="plC">0</b>/<b id="toC">0</b></span>
+  <span class="pill" aria-label="Шматочки, покладені не на місце">✖ <b id="wrC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field" aria-label="Ігрове поле з пазлом">
+  <div id="tray"></div>
+  <div id="board"><canvas id="bc"></canvas></div>
+  <div id="tip" hidden></div>
+  <div class="ov" id="ov"></div>
+ </div>
+</div>
+<script>
+(function(){
+"use strict";
+var DATA=[["pc","Персональний комп’ютер","Персональний комп’ютер складається з монітора, системного блока, клавіатури й мишки."],["mon","Монітор","Монітор — пристрій виведення: він показує нам на екрані тексти, малюнки й відео."],["kb","Клавіатура","Клавіатура — пристрій введення: нею ми вводимо в комп’ютер букви, цифри та команди."],["ms","Мишка","Мишка — пристрій введення: вона передає комп’ютеру рухи руки та клацання кнопок."],["prn","Принтер","Принтер — пристрій виведення: він друкує на папері те, що є в комп’ютері."],["hp","Навушники","Навушники — пристрій виведення: вони передають звук із комп’ютера тільки тобі."],["spk","Колонки","Колонки — пристрої виведення: вони виводять звук із комп’ютера так, що його чують усі."],["cam","Вебкамера","Вебкамера — пристрій введення: вона передає комп’ютеру зображення, наприклад під час відеоуроку."],["mic","Мікрофон","Мікрофон — пристрій введення: він перетворює наш голос на сигнал, який розуміє комп’ютер."],["usb","Флешка","Флешка — пристрій збереження: на ній можна принести файли з дому до школи."],["hdd","Жорсткий диск","Жорсткий диск — пристрій збереження: усередині обертається диск, на який записуються файли."],["cloud","Хмарне сховище","Хмарне сховище — це комп’ютери в інтернеті, які зберігають наші файли. Відкрити їх можна з будь-якого пристрою."],["gp","Геймпад","Геймпад — пристрій введення для ігор: кнопки й стіки передають комп’ютеру наші команди."],["prj","Проєктор","Проєктор — пристрій виведення: він показує зображення з комп’ютера на великому екрані."],["mesm","МЕОМ","МЕОМ — перший комп’ютер у континентальній Європі. Її створили в Києві під керівництвом Сергія Лебедєва, і 1950 року вона запрацювала. Машина мала близько 6000 ламп і займала кімнату 60 м²."]];
+var $=function(i){return document.getElementById(i)},field=$("field"),ov=$("ov"),board=$("board"),bc=$("bc"),tray=$("tray");
+var LV=[{n:"Легкий",a:"1 клас"},{n:"Середній",a:"2 клас"},{n:"Складний",a:"3–4 клас"}];
+function P(L,s){var g=L===0?(s<5?[2,2]:s<10?[3,2]:[3,3]):L===1?(s<5?[3,3]:s<10?[4,3]:[4,4]):(s<5?[4,4]:s<10?[5,4]:[5,5]);
+ return{cols:g[0],rows:g[1],snap:[.45,.32,.22][L],ghost:L===0?.32:(L===1&&s<5?.14:0),outl:true,pic:(s+L*5)%15}}
+/* звук */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_puz_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_puz_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_puz")||"{}")||{}}catch(_){best={}}
+function saveBest(){try{localStorage.setItem("fi_puz",JSON.stringify(best))}catch(_){}}
+function tip(t,ms){var e=$("tip");e.textContent=t;e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2200)}
+/* форма шматочка */
+function edge(pa,ax,ay,bx,by,t,m){if(!t){pa.lineTo(bx,by);return}var dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,nx=uy*m*t,ny=-ux*m*t;
+ function Q(u,v){return[ax+dx*u+nx*v,ay+dy*u+ny*v]}var a,b,c;
+ a=Q(.37,0);pa.lineTo(a[0],a[1]);
+ a=Q(.42,0);b=Q(.41,.1);c=Q(.37,.15);pa.bezierCurveTo(a[0],a[1],b[0],b[1],c[0],c[1]);
+ a=Q(.31,.23);b=Q(.41,.29);c=Q(.5,.29);pa.bezierCurveTo(a[0],a[1],b[0],b[1],c[0],c[1]);
+ a=Q(.59,.29);b=Q(.69,.23);c=Q(.63,.15);pa.bezierCurveTo(a[0],a[1],b[0],b[1],c[0],c[1]);
+ a=Q(.59,.1);b=Q(.58,0);c=Q(.63,0);pa.bezierCurveTo(a[0],a[1],b[0],b[1],c[0],c[1]);
+ pa.lineTo(bx,by)}
+function shape(x0,y0,w,h,T,m){var pa=new Path2D();pa.moveTo(x0,y0);edge(pa,x0,y0,x0+w,y0,T[0],m);edge(pa,x0+w,y0,x0+w,y0+h,T[1],m);edge(pa,x0+w,y0+h,x0,y0+h,T[2],m);edge(pa,x0,y0+h,x0,y0,T[3],m);pa.closePath();return pa}
+var HC=document.createElement("canvas").getContext("2d");
+/* гра */
+var S=null,Z=10,imgs={};
+function img(id){if(!imgs[id]){imgs[id]=new Image();imgs[id].src="pazly/"+id+".webp"}return imgs[id]}
+function geo(){var W=field.clientWidth,H=field.clientHeight,g={};
+ if(W>=H*1.05){g.B=Math.floor(Math.min(H-36,W*.5));g.bx=18;g.by=Math.round((H-g.B)/2);g.tx=g.bx+g.B+24;g.ty=14;g.tw=W-g.tx-14;g.th=H-28}
+ else{g.B=Math.floor(Math.min(W-32,H*.52));g.bx=Math.round((W-g.B)/2);g.by=14;g.tx=14;g.ty=g.by+g.B+18;g.tw=W-28;g.th=H-g.ty-14}return g}
+function start(L,s){var p=P(L,s),d=DATA[p.pic],im=img(d[0]);ov.hidden=true;
+ if(!im.complete){im.onload=function(){start(L,s)};return}
+ [].forEach.call(field.querySelectorAll(".pc,.smp"),function(n){n.remove()});
+ var g=geo(),B=g.B,cols=p.cols,rows=p.rows,pw=B/cols,ph=B/rows,m=Math.min(pw,ph),pad=Math.ceil(m*.3)+4,dpr=Math.min(2,window.devicePixelRatio||1);
+ S={L:L,s:s,p:p,d:d,g:g,pw:pw,ph:ph,m:m,pad:pad,n:cols*rows,placed:0,wrong:0,pieces:[],drag:null,done:false,W:field.clientWidth};
+ board.style.left=(g.bx-4)+"px";board.style.top=(g.by-4)+"px";board.style.width=(B+8)+"px";board.style.height=(B+8)+"px";
+ bc.width=B*dpr;bc.height=B*dpr;bc.style.width=B+"px";bc.style.height=B+"px";bc.style.borderRadius="10px";
+ tray.style.left=g.tx+"px";tray.style.top=g.ty+"px";tray.style.width=g.tw+"px";tray.style.height=g.th+"px";
+ var h=[],v=[],r,c,rnd=function(){return Math.random()<.5?1:-1};
+ for(r=0;r<rows;r++){h[r]=[];v[r]=[];for(c=0;c<cols;c++){h[r][c]=rnd();v[r][c]=rnd()}}
+ var bx=bc.getContext("2d");bx.setTransform(dpr,0,0,dpr,0,0);bx.fillStyle="#fff";bx.fillRect(0,0,B,B);
+ if(p.ghost){bx.globalAlpha=p.ghost;bx.drawImage(im,0,0,B,B);bx.globalAlpha=1}
+ for(r=0;r<rows;r++)for(c=0;c<cols;c++){
+  var T=[r===0?0:-h[r-1][c],c===cols-1?0:v[r][c],r===rows-1?0:h[r][c],c===0?0:-v[r][c-1]];
+  if(p.outl){bx.strokeStyle="rgba(31,42,92,.28)";bx.lineWidth=1.5;bx.setLineDash([5,4]);bx.stroke(shape(c*pw,r*ph,pw,ph,T,m));bx.setLineDash([])}
+  var cw=pw+2*pad,ch=ph+2*pad,cv=document.createElement("canvas");cv.className="pc";cv.width=Math.ceil(cw*dpr);cv.height=Math.ceil(ch*dpr);cv.style.width=cw+"px";cv.style.height=ch+"px";
+  var path=shape(pad,pad,pw,ph,T,m),x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+  x.save();x.clip(path);x.drawImage(im,pad-c*pw,pad-r*ph,B,B);x.restore();
+  x.lineWidth=2.5;x.strokeStyle="rgba(255,255,255,.9)";x.stroke(path);x.lineWidth=1;x.strokeStyle="rgba(31,42,92,.55)";x.stroke(path);
+  var pc={el:cv,path:path,w:cw,h:ch,tx:g.bx+c*pw-pad,ty:g.by+r*ph-pad,x:0,y:0,lock:false,z:++Z,r:r,c:c};
+  field.insertBefore(cv,$("tip"));S.pieces.push(pc)}
+ if(!p.ghost){var sm=document.createElement("img");sm.className="smp";sm.alt="";sm.src=im.src;var sz=Math.max(70,Math.min(150,g.tw*.28,g.th*.28));
+  sm.style.cssText="position:absolute;width:"+sz+"px;height:"+sz+"px;right:"+(field.clientWidth-g.tx-g.tw+10)+"px;bottom:"+(field.clientHeight-g.ty-g.th+10)+"px;border:3px solid #1F2A5C;border-radius:12px;opacity:.95;pointer-events:none;z-index:2";field.insertBefore(sm,tray)}
+ var n=S.pieces.length,gc=Math.max(1,Math.round(Math.sqrt(n*g.tw/g.th))),gr=Math.ceil(n/gc),cw2=g.tw/gc,ch2=g.th/gr;
+ S.pieces.slice().sort(function(){return Math.random()-.5}).forEach(function(q,i){var cx=g.tx+cw2*(i%gc+.5)+(Math.random()-.5)*cw2*.25,cy=g.ty+ch2*(Math.floor(i/gc)+.5)+(Math.random()-.5)*ch2*.25;
+  q.x=Math.max(g.tx,Math.min(g.tx+g.tw-q.w,cx-q.w/2));q.y=Math.max(g.ty,Math.min(g.ty+g.th-q.h,cy-q.h/2));if(g.tw<q.w)q.x=g.tx+(g.tw-q.w)/2;if(g.th<q.h)q.y=g.ty+(g.th-q.h)/2;put(q)});
+ $("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";$("plC").textContent="0";$("toC").textContent=S.n;$("wrC").textContent="0";
+ tip("Перетягни шматочки на свої місця 🧩",2400)}
+function put(q){q.el.style.transform="translate("+q.x+"px,"+q.y+"px)";q.el.style.zIndex=q.lock?3:q.z}
+function fp(e){var r=field.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+field.addEventListener("pointerdown",function(e){if(!S||S.done||!ov.hidden||S.drag)return;if(e.pointerType==="mouse"&&e.button!==0)return;
+ var f=fp(e),L=S.pieces.filter(function(q){return!q.lock}).sort(function(a,b){return b.z-a.z});
+ for(var i=0;i<L.length;i++){var q=L[i],lx=f[0]-q.x,ly=f[1]-q.y;if(lx<0||ly<0||lx>q.w||ly>q.h)continue;
+  if(HC.isPointInPath(q.path,lx,ly)){e.preventDefault();q.z=++Z;q.el.classList.add("drag");put(q);S.drag={q:q,ox:lx,oy:ly,id:e.pointerId};try{field.setPointerCapture(e.pointerId)}catch(_){}beep(520,.05);return}}});
+field.addEventListener("pointermove",function(e){if(!S||!S.drag||e.pointerId!==S.drag.id)return;var f=fp(e),q=S.drag.q,W=field.clientWidth,H=field.clientHeight;
+ q.x=Math.max(-S.pad,Math.min(W-q.w+S.pad,f[0]-S.drag.ox));q.y=Math.max(-S.pad,Math.min(H-q.h+S.pad,f[1]-S.drag.oy));put(q)});
+function drop(e){if(!S||!S.drag||e.pointerId!==S.drag.id)return;var q=S.drag.q;S.drag=null;q.el.classList.remove("drag");
+ var d=Math.hypot(q.x-q.tx,q.y-q.ty);
+ if(d<S.p.snap*S.m){q.lock=true;q.x=q.tx;q.y=q.ty;q.el.classList.add("lock");put(q);S.placed++;$("plC").textContent=S.placed;beep(700,.1);setTimeout(function(){beep(940,.12)},80);
+  if(S.placed===S.n){S.done=true;setTimeout(finish,700)}}
+ else{var cx=q.x+q.w/2,cy=q.y+q.h/2,g=S.g;if(cx>g.bx&&cx<g.bx+g.B&&cy>g.by&&cy<g.by+g.B){S.wrong++;$("wrC").textContent=S.wrong;beep(240,.12,"triangle");if(S.wrong===3&&S.L<2)tip("Порівняй шматочок із картинкою-зразком 👀",2600)}put(q)}}
+field.addEventListener("pointerup",drop);field.addEventListener("pointercancel",drop);
+field.addEventListener("contextmenu",function(e){e.preventDefault()});
+function stars(){var w=S.wrong,n=S.n;return w<=Math.ceil(n*.25)?3:w<=n?2:1}
+function finish(){var st=stars(),key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;saveBest()}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Чудово! Пазл складено! 🎉":st===2?"Молодець! Пазл складено 👏":"Пазл складено! Спробуй ще точніше")+'</h1>'+
+  '<div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><img class="done-img" alt="'+S.d[1]+'" src="'+img(S.d[0]).src+'"><p><b>'+S.d[1]+'</b></p><p class="fact">'+S.d[2]+'</p>'+
+  '<p class="note">Шматочків: '+S.n+' · не на місце: '+S.wrong+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};
+ ($("nx")||$("rp")).focus({preventScroll:true})}
+var curTab=0;
+function clear(){S=null;[].forEach.call(field.querySelectorAll(".pc,.smp"),function(n){n.remove()});$("lvN").textContent=""}
+function menu(tab){clear();if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var p=P(curTab,s),b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";
+  lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+': '+DATA[p.pic][1]+', '+(p.cols*p.rows)+' шматочків"><img alt="" src="pazly/'+DATA[p.pic][0]+'.webp"><span class="no">'+(s+1)+' · 🧩'+(p.cols*p.rows)+'</span><span class="st">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Збери пазл</h1><p>Натисни на шматочок <b>лівою кнопкою мишки</b>, тримай і перетягни його на своє місце. Відпусти — і шматочок «примагнітиться»!</p>'+
+  '<div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});
+ [].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){clear();ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">Збери пазл</h1><p>Тренажер для комп’ютерної мишки: перетягування</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета гри</h2><p>Скласти картинку з шматочків. Картинки — про комп’ютерні технології: монітор, клавіатура, принтер, флешка, перший комп’ютер у Європі МЕОМ та інші. Склав пазл — дізнався цікавий факт!</p></div>'+
+ '<div class="ib"><h2>🖱 Які навички тренуються</h2><ul><li>Перетягування: натиснути, утримувати кнопку й вести мишку</li><li>Точне розміщення об’єкта на потрібному місці</li><li>Уважність і просторове мислення</li><li>Знання пристроїв комп’ютера</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">6–10 років</span><span class="age">1–4 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b> (1 клас): 4–9 великих шматочків, на полі видно бліду підказку, сильний «магніт»</li><li><b>Середній</b> (2 клас): 9–16 шматочків, лише контури й зразок</li><li><b>Складний</b> (3–4 клас): 16–25 дрібних шматочків, лише контури, «магніт» слабший. Підказка: кожен шматочок має свою форму!</li></ul><p style="margin-top:8px">У кожному рівні 15 завдань. Зірки дають за точність: чим менше шматочків покладено не на місце, тим більше зірок.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&S&&!S.done)menu()});
+var rt=0;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(S&&!S.done&&Math.abs(field.clientWidth-S.W)>40){tip("Розмір вікна змінився — пазл почато спочатку",2400);start(S.L,S.s)}},250)});
+window.PUZ={start:start,st:function(){return S&&{placed:S.placed,n:S.n,wrong:S.wrong,done:S.done}},pieces:function(){var r=field.getBoundingClientRect();return S?S.pieces.map(function(q){return{z:q.z,lock:q.lock,x:q.x,y:q.y,tx:q.tx,ty:q.ty,w:q.w,h:q.h,pad:S.pad,pw:S.pw,ph:S.ph,ox:r.left,oy:r.top}}):[]},P:P};
+DATA.forEach(function(d){img(d[0])});
+intro();
+})();
+</script>
+</body>
+</html>
