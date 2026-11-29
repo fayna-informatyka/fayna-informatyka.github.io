@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>Чарівний копіювальник</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--coral:#FF6B8B;--mint:#27C9A0;--sky:#4CB5F5;--lilac:#9C88FF;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:#F4EEFF}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#5B3FB8;border-bottom:4px solid #3E2A86;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}.sp{flex:1}
+button{font:inherit;cursor:pointer}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.w{background:#fff}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+.btn.g{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.btn:focus-visible,.tab:focus-visible,.lvb:focus-visible,.src:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.btn[hidden],#tip[hidden],.ov[hidden],.steps[hidden],#touch[hidden]{display:none}
+#field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;background:radial-gradient(circle at 30% 0,#FFFFFF 0,#F4EEFF 50%,#E7DCFF 100%)}
+.task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px 18px;font-weight:900;font-size:clamp(1.15rem,2.6vw,1.6rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:900px}
+.task small{display:block;font-size:.65em;font-weight:800;color:#5B6490;margin-top:2px}
+.stage{display:flex;gap:16px;align-items:stretch;justify-content:center;width:100%;max-width:1100px;flex-wrap:wrap}
+.srcs{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.srcbox{background:#FFFDF2;border:3px solid var(--ink);border-radius:20px;padding:10px 14px;text-align:center;box-shadow:0 5px 0 var(--ink);min-width:150px}
+.srcbox b{display:block;font-size:.95rem;margin-bottom:4px}
+.src{display:inline-block;font-size:64px;line-height:1.15;padding:4px 10px;border-radius:16px;border:3px dashed #B9A8F0;cursor:pointer;-webkit-user-select:text;user-select:text;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.src::selection{background:#4CB5F5}
+.src.sel{border-style:solid;border-color:var(--sky);background:#DDF0FF}
+.clip{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 12px;text-align:center;box-shadow:0 5px 0 var(--ink)}
+.clip b{display:block;font-size:.9rem}
+.clip .cc{font-size:40px;min-height:52px;line-height:52px;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.clip.flash{animation:fl .6s}
+@keyframes fl{30%{background:#FFF1A8;transform:scale(1.08)}}
+.box{position:relative;flex:1;min-width:280px;max-width:640px;min-height:300px;border:4px solid var(--ink);border-radius:26px;box-shadow:0 6px 0 var(--ink);overflow:hidden;padding:44px 14px 14px;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:4px}
+.box .lab{position:absolute;left:0;right:0;top:0;padding:6px 10px;font-weight:900;text-align:center;background:rgba(255,255,255,.75);border-bottom:3px solid var(--ink)}
+.it{font-size:52px;line-height:1.1;width:68px;text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.5,1);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.it.old{animation:none;opacity:.95}
+.it.out{animation:gone .3s forwards}
+@keyframes pop{0%{transform:translateY(-60px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes gone{to{transform:scale(0);opacity:0}}
+.swim .it:not(.out){animation:pop .45s cubic-bezier(.2,1.6,.5,1),sw 2.4s ease-in-out .45s infinite alternate}
+@keyframes sw{to{transform:translateX(14px) translateY(-6px)}}
+.twinkle .it:not(.out){animation:pop .45s cubic-bezier(.2,1.6,.5,1),tw 1.6s ease-in-out .45s infinite alternate}
+@keyframes tw{to{transform:scale(.85);opacity:.75}}
+.steps{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-weight:800}
+.step{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid #C9BEEA;border-radius:16px;padding:6px 12px;font-size:1.05rem;color:#5B6490}
+.step.now{border-color:var(--ink);color:var(--ink);background:#FFF6C8;box-shadow:0 4px 0 var(--ink)}
+.step.ok{border-color:var(--mint);color:#178A6C;background:#E6FBF4}
+kbd{display:inline-block;min-width:34px;padding:3px 8px;border:3px solid var(--ink);border-bottom-width:5px;border-radius:9px;background:#fff;font:900 1rem "Trebuchet MS",sans-serif;text-align:center;color:var(--ink)}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+#tip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;max-width:min(92%,560px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.1rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip.bad{background:#FFE3E8}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:840px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{min-height:64px;border-radius:16px;border:3px solid var(--ink);background:#fff;color:var(--ink);font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 0 var(--ink)}
+.lvb .em{font-size:1.6rem;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#F1ECFF;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:640px){.src{font-size:48px}.it{font-size:40px;width:52px}.box{min-height:220px}.lvls{grid-template-columns:repeat(3,1fr)}.panel{padding:16px}}
+@media (prefers-reduced-motion:reduce){.it,.swim .it,.twinkle .it,.clip.flash{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" aria-label="Помилки">✖ <b id="erC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field">
+  <div class="task" id="task"></div>
+  <div class="steps" id="steps"></div>
+  <div class="stage" id="stage"></div>
+  <div class="ctrl"><span id="touch" hidden><button class="btn w" id="tC" type="button">📋 Копіювати</button> <button class="btn w" id="tV" type="button">📥 Вставити</button> <button class="btn w" id="tB" type="button">⌫ Видалити</button></span>
+   <button class="btn g" id="okB" type="button" hidden>Готово ✅</button></div>
+ </div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},ov=$("ov");
+var MAC=/Mac|iPhone|iPad/.test(navigator.platform||"")||/Mac OS X/.test(navigator.userAgent),K=MAC?"⌘ Cmd":"Ctrl";
+var LV=[{n:"Легкий",a:"1 клас"},{n:"Середній",a:"2 клас"},{n:"Складний",a:"3 клас"}];
+/* теми: предмет, назва (кого/чого), куди, фон, анімація */
+var TH=[
+ {e:"🍎",w:["яблуко","яблука","яблук"],to:"у кошик",bx:"🧺 Кошик",bg:"linear-gradient(#FFF6DA,#FFE2A8)"},
+ {e:"🐟",w:["рибку","рибки","рибок"],to:"в акваріум",bx:"Акваріум",bg:"linear-gradient(#BDEBFF,#5CB8F0)",an:"swim"},
+ {e:"⭐",w:["зірочку","зірочки","зірочок"],to:"на нічне небо",bx:"Нічне небо",bg:"linear-gradient(#2B2F77,#4B3B9A)",an:"twinkle",lc:"#fff"},
+ {e:"🌸",w:["квітку","квітки","квіток"],to:"на клумбу",bx:"Клумба",bg:"linear-gradient(#E9FBD8,#9ED97B)"},
+ {e:"🐣",w:["курча","курчати","курчат"],to:"на подвір’я",bx:"Подвір’я",bg:"linear-gradient(#FFF7DC,#D9EFA9)"},
+ {e:"🎈",w:["кульку","кульки","кульок"],to:"на свято",bx:"Свято",bg:"linear-gradient(#FFE8F2,#FFC6DD)",an:"swim"},
+ {e:"🍓",w:["полуницю","полуниці","полуниць"],to:"на торт",bx:"Торт",bg:"linear-gradient(#FFF3F6,#FFD6E0)"},
+ {e:"🦋",w:["метелика","метелики","метеликів"],to:"на луг",bx:"Луг",bg:"linear-gradient(#E6F9FF,#BDEB9D)",an:"swim"},
+ {e:"🚗",w:["машинку","машинки","машинок"],to:"на парковку",bx:"Парковка",bg:"linear-gradient(#E9ECF3,#C3C9D6)"},
+ {e:"🐞",w:["сонечко","сонечка","сонечок"],to:"на листок",bx:"Листок",bg:"linear-gradient(#E8FBD9,#8FD46A)"}];
+function word(t,n){var m=n%10,h=n%100;return t.w[(m===1&&h!==11)?0:(m>=2&&m<=4&&(h<10||h>=20))?1:2]}
+function word1(t,n){return n===1?t.w[0]:word(t,n)}
+/* завдання: L — рівень, s — номер (0..14) */
+function P(L,s){var a=TH[s%10],b=TH[(s+3)%10];
+ if(L===0)return{items:[{t:a,need:1+Math.floor(s/3),have:0}],auto:true,hints:2};
+ if(L===1)return{items:[{t:a,need:3+Math.floor(s/2.5),have:0}],auto:false,hints:1};
+ var r=function(x,y){return x+((s*7+L*3)%(y-x+1))};
+ if(s<5){var T=r(5,8);return{items:[{t:a,need:T,have:r(1,T-2)}],auto:false,hints:0,count:true}}
+ var T1=r(3,6),T2=2+(s%4);return{items:[{t:a,need:T1,have:r(1,T1-1)},{t:b,need:T2,have:Math.min(s%3,T2-1)}],auto:false,hints:0,count:true}}
+/* звук */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_cp_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_cp_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_cp")||"{}")||{}}catch(_){best={}}
+function saveBest(){try{localStorage.setItem("fi_cp",JSON.stringify(best))}catch(_){}}
+function tip(t,bad,ms){var e=$("tip");e.textContent=t;e.className=bad?"bad":"";e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2400)}
+/* гра */
+var S=null,curTab=0;
+function start(L,s){var p=P(L,s);ov.hidden=true;
+ S={L:L,s:s,p:p,clip:null,sel:null,err:0,pastes:0,copies:0,done:false,added:[],stepNow:0};
+ p.items.forEach(function(it){it.cur=it.have});
+ $("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";$("erC").textContent="0";
+ var t=p.items[0].t,txt;
+ if(!p.count)txt="Встав "+p.items[0].need+" "+word1(t,p.items[0].need)+" "+t.to+"!";
+ else if(p.items.length===1)txt=cap(t.bx)+": уже є "+p.items[0].have+" "+word1(t,p.items[0].have)+". А треба "+p.items[0].need+". Встав стільки, скільки бракує!";
+ else txt="Треба "+p.items[0].need+" "+word1(t,p.items[0].need)+" і "+p.items[1].need+" "+word1(p.items[1].t,p.items[1].need)+". Встав стільки, скільки бракує!";
+ $("task").innerHTML=txt+'<small>'+(p.auto?"Виділи предмет, скопіюй і вставляй":"Коли закінчиш, натисни «Готово». Зайвий предмет видаляє клавіша Backspace ⌫")+'</small>';
+ var srcs=p.items.map(function(it,i){return'<div class="srcbox"><b>Зразок'+(p.items.length>1?" "+(i+1):"")+'</b><span class="src" tabindex="0" role="button" data-i="'+i+'" aria-label="Виділити: '+it.t.w[0]+'">'+it.t.e+'</span></div>'}).join("");
+ $("stage").innerHTML='<div class="srcs">'+srcs+'<div class="clip" id="clip"><b>📋 Буфер обміну</b><div class="cc" id="cc">порожньо</div></div></div>'+
+  '<div class="box '+(t.an||"")+'" id="box" style="background:'+t.bg+'"><div class="lab">'+t.bx+'</div></div>';
+ $("cc").style.fontSize="1rem";
+ var box=$("box");p.items.forEach(function(it){for(var k=0;k<it.have;k++){var d=document.createElement("span");d.className="it old";d.textContent=it.t.e;box.appendChild(d)}});
+ [].forEach.call(document.querySelectorAll(".src"),function(el){el.onclick=function(){selectSrc(el)};el.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();selectSrc(el)}}});
+ $("okB").hidden=p.auto;$("okB").disabled=false;steps();
+ if(window.matchMedia&&matchMedia("(pointer:coarse)").matches&&!S.kb)$("touch").hidden=false}
+function cap(x){return x.replace(/^[^А-ЯІЇЄҐа-яіїєґ]+/,"")}
+function selectSrc(el){[].forEach.call(document.querySelectorAll(".src"),function(z){z.classList.remove("sel")});el.classList.add("sel");
+ try{var r=document.createRange();r.selectNodeContents(el);var sl=window.getSelection();sl.removeAllRanges();sl.addRange(r)}catch(_){}
+ S.sel=+el.dataset.i;beep(520,.05);if(S.stepNow===0)S.stepNow=1;steps()}
+function selInSrc(){var sl=window.getSelection();if(!sl||!sl.rangeCount||sl.isCollapsed)return null;var n=sl.anchorNode;n=n&&(n.nodeType===1?n:n.parentNode);var el=n&&n.closest&&n.closest(".src");return el?+el.dataset.i:null}
+function doCopy(){if(!S||S.done)return;var i=selInSrc();if(i==null)i=S.sel!=null&&document.querySelector(".src.sel")?S.sel:null;
+ if(i==null){S.err++;$("erC").textContent=S.err;beep(220,.15,"triangle");tip("Спочатку виділи предмет — клацни на зразок 👆",true);return}
+ S.clip=i;S.copies++;var it=S.p.items[i];$("cc").textContent=it.t.e;$("cc").style.fontSize="";var c=$("clip");c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");
+ beep(660,.08);tip("Скопійовано в буфер обміну! Тепер вставляй: "+K+" + V",false,2000);S.stepNow=2;steps()}
+function doPaste(){if(!S||S.done)return;if(S.clip==null){S.err++;$("erC").textContent=S.err;beep(220,.15,"triangle");tip("Буфер обміну порожній. Спочатку скопіюй: "+K+" + C",true);return}
+ var it=S.p.items[S.clip],box=$("box");
+ if(S.p.auto&&it.cur>=it.need){tip("Уже досить! 👍",false,1200);return}
+ it.cur++;S.pastes++;var d=document.createElement("span");d.className="it";d.textContent=it.t.e;box.appendChild(d);S.added.push({el:d,i:S.clip});beep(500+it.cur*40,.09);
+ if(S.stepNow<3)S.stepNow=3;steps();
+ if(S.p.auto&&S.p.items.every(function(x){return x.cur>=x.need})){S.done=true;setTimeout(finish,700)}}
+function doBack(){if(!S||S.done||S.p.auto)return;var a=S.added.pop();if(!a){tip("Тут нічого видаляти — ці предмети вже були",false,1800);return}
+ S.p.items[a.i].cur--;a.el.classList.add("out");setTimeout(function(){a.el.remove()},300);beep(300,.07)}
+function check(){if(!S||S.done)return;var bad=S.p.items.filter(function(x){return x.cur!==x.need});
+ if(!bad.length){S.done=true;$("okB").disabled=true;beep(780,.12);setTimeout(function(){beep(1040,.15)},100);setTimeout(finish,500);return}
+ S.err++;$("erC").textContent=S.err;beep(200,.2,"triangle");var x=bad[0],d=x.cur-x.need;
+ tip(d>0?"Забагато на "+d+" "+x.t.e+"! Видали зайве клавішею Backspace ⌫":"Ще бракує "+(-d)+" "+x.t.e+". Скопіюй і встав!",true,2800)}
+function steps(){var el=$("steps");if(!S||S.p.hints===0){el.hidden=true;return}el.hidden=false;var n=S.stepNow;
+ var st=S.p.hints===2?["1. Клацни на зразок — виділи його","2. Скопіюй: <kbd>"+K+"</kbd> + <kbd>C</kbd>","3. Вставляй: <kbd>"+K+"</kbd> + <kbd>V</kbd>"]:["Скопіювати: <kbd>"+K+"</kbd> + <kbd>C</kbd>","Вставити: <kbd>"+K+"</kbd> + <kbd>V</kbd>","Видалити зайве: <kbd>⌫ Backspace</kbd>"];
+ el.innerHTML=st.map(function(t,i){return'<span class="step'+(S.p.hints===2?(i<n?" ok":i===Math.min(n,2)?" now":""):"")+'">'+t+'</span>'}).join("")}
+var lastK=0;
+document.addEventListener("keydown",function(e){if(!ov.hidden||!S)return;var mod=e.ctrlKey||e.metaKey;
+ if(mod&&e.code==="KeyC"){S.kb=true;$("touch").hidden=true;lastK=Date.now();doCopy()}
+ else if(mod&&e.code==="KeyV"){e.preventDefault();S.kb=true;$("touch").hidden=true;lastK=Date.now();doPaste()}
+ else if((e.key==="Backspace"||e.key==="Delete")&&!mod){e.preventDefault();doBack()}
+ else if(e.key==="Escape"){menu()}});
+document.addEventListener("copy",function(){if(S&&ov.hidden&&Date.now()-lastK>400)doCopy()});
+document.addEventListener("paste",function(e){if(S&&ov.hidden&&Date.now()-lastK>400){e.preventDefault();doPaste()}});
+$("okB").onclick=check;$("tC").onclick=doCopy;$("tV").onclick=doPaste;$("tB").onclick=doBack;
+function stars(){return S.err===0?3:S.err<=2?2:1}
+function finish(){$("tip").hidden=true;var st=stars(),key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;saveBest()}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s,ins=S.pastes;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Чудово! Усе точно! 🎉":st===2?"Молодець! 👏":"Готово! Наступного разу — ще уважніше")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div>'+
+  '<p>Ти скопіював '+S.copies+' раз'+(S.copies===1?"":S.copies<5?"и":"ів")+', а вставив '+ins+' раз'+(ins===1?"":ins%10>=2&&ins%10<=4&&(ins<10||ins>20)?"и":"ів")+'!</p>'+
+  '<p class="fact">💡 Скопійоване зберігається в <b>буфері обміну</b>. Тому, скопіювавши один раз, можна вставляти скільки завгодно разів.</p>'+
+  '<p class="note">Помилок: '+S.err+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};($("nx")||$("rp")).focus({preventScroll:true})}
+function menu(tab){S=null;$("lvN").textContent="";if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var p=P(curTab,s),b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";
+  lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'"><span class="em">'+p.items.map(function(x){return x.t.e}).join("")+'</span><span>'+(s+1)+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Чарівний копіювальник</h1><p>Виділи предмет, скопіюй <kbd>'+K+'</kbd> + <kbd>C</kbd> і вставляй <kbd>'+K+'</kbd> + <kbd>V</kbd> — скільки треба!</p>'+
+  '<div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});
+ [].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){S=null;ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">Чарівний копіювальник</h1><p>Тренажер клавіш «Копіювати» та «Вставити»</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета гри</h2><p>Виділи зразок, скопіюй його й встав стільки разів, скільки треба: посади яблука в кошик, запусти рибок в акваріум, засвіти зірочки на небі. Скопіювати достатньо один раз — а вставляти можна багато!</p></div>'+
+ '<div class="ib"><h2>⌨️ Які навички тренуються</h2><ul><li>Виділення об’єкта</li><li>Копіювання: <kbd>'+K+'</kbd> + <kbd>C</kbd></li><li>Вставлення: <kbd>'+K+'</kbd> + <kbd>V</kbd></li><li>Видалення зайвого: <kbd>⌫ Backspace</kbd></li><li>Лічба: скільки ще бракує?</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">6–9 років</span><span class="age">1–3 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b> (1 клас): встав 1–5 предметів, підказки крок за кроком</li><li><b>Середній</b> (2 клас): встав рівно 3–8 предметів і натисни «Готово», зайве видаляй</li><li><b>Складний</b> (3 клас): порахуй, скільки бракує; у другій половині — два різні предмети</li></ul><p style="margin-top:8px">У кожному рівні 15 завдань. Зірки — за точність: без помилок ★★★.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+window.CPY={start:start,st:function(){return S&&{err:S.err,done:S.done,clip:S.clip,items:S.p.items.map(function(x){return[x.cur,x.need,x.have]}),auto:S.p.auto}},P:P};
+intro();
+})();
+</script>
+</body>
+</html>
