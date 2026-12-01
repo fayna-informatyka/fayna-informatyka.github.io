@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>Конструктор моделей</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--coral:#FF6B8B;--mint:#27C9A0;--sky:#4CB5F5;--lilac:#9C88FF;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:#EAF6FF}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1F7A8C;border-bottom:4px solid #155866;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}.sp{flex:1}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+input{font:inherit;color:var(--ink)}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.w{background:#fff}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+.btn.g{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+[hidden]{display:none!important}
+#field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px 90px;background:radial-gradient(circle at 30% 0,#FFFFFF 0,#EAF6FF 55%,#D3ECFB 100%)}
+.task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px 18px;font-weight:900;font-size:clamp(1.1rem,2.4vw,1.5rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:960px}
+.task small{display:block;font-size:.66em;font-weight:800;color:#5B6490;margin-top:3px}
+.goal{display:inline-block;background:#FFF6C8;border:3px solid var(--ink);border-radius:14px;padding:4px 12px;margin-top:6px;font-size:.78em}
+.steps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:800}
+.step{background:#fff;border:3px solid #BFD3E6;border-radius:14px;padding:5px 12px;font-size:1rem;color:#5B6490}
+.step.now{border-color:var(--ink);color:var(--ink);background:#FFF6C8;box-shadow:0 3px 0 var(--ink)}
+.step.ok{border-color:var(--mint);color:#178A6C;background:#E6FBF4}
+.stage{display:flex;gap:16px;align-items:flex-start;justify-content:center;width:100%;max-width:1100px;flex-wrap:wrap}
+.card{background:#FFFDF2;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 16px;width:300px;max-width:100%;text-align:center}
+.card .big{font-size:84px;line-height:1.1}
+.card h3{margin:2px 0 6px;font-size:1.35rem}
+.card p{margin:0;font-size:1.08rem;font-weight:700;line-height:1.45;text-align:left}
+.card .lab{display:inline-block;background:#DDF0FF;border:2px solid var(--ink);border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:900;margin-bottom:6px}
+.work{flex:1;min-width:290px;max-width:680px;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.panelw{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px}
+.panelw h4{margin:0 0 8px;font-size:1.1rem;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{min-height:46px;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:1.05rem;box-shadow:0 3px 0 var(--ink)}
+.chip[aria-pressed="true"]{background:#BFE6FF}
+.chip.ok{background:#C9F2DF;border-color:#178A6C}
+.chip.bad{background:#FFD3DC;border-color:#C0284A;animation:sh .35s}
+.chip.miss{background:#FFF1A8}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.vrow{display:grid;grid-template-columns:minmax(110px,180px) 1fr;gap:8px;align-items:center;padding:8px 6px;border-bottom:2px dashed #C9D8E8}
+.vrow:last-child{border-bottom:0}
+.vrow b{font-size:1.08rem}
+.vrow .chips{justify-content:flex-start}
+.vrow.bad{background:#FFF0F3;border-radius:12px}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+/* форми моделі */
+.mdl{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px}
+.mdl .mh{font-weight:900;font-size:1.15rem;text-align:center;margin-bottom:8px}
+.mdl table{width:100%;border-collapse:separate;border-spacing:0;border:3px solid var(--ink);border-radius:14px;overflow:hidden;font-size:1.08rem}
+.mdl th{background:#BFE6FF;padding:8px 10px;text-align:left;border-bottom:3px solid var(--ink)}
+.mdl th+th,.mdl td+td{border-left:3px solid var(--ink)}
+.mdl td{padding:8px 10px;font-weight:700;border-bottom:2px solid #C9D8E8}
+.mdl tr:last-child td{border-bottom:0}
+.mdl td:first-child{background:#F3FAFF;font-weight:900}
+.mdl .txt{font-size:1.15rem;font-weight:700;line-height:1.7;margin:0;text-align:left}
+.ck{cursor:pointer}
+.mdl tr.ck:hover td,.mdl .seg.ck:hover,.node.ck:hover{background:#FFF6C8}
+.mdl tr.ok td,.seg.ok,.node.ok{background:#C9F2DF!important}
+.mdl tr.bad td,.seg.bad,.node.bad{background:#FFD3DC!important}
+.seg{border-radius:8px;padding:1px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.fix{display:block;font-size:.85rem;font-weight:900;color:#178A6C}
+.sch{position:relative;width:100%;height:330px}
+.sch svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:5px 10px;font-weight:800;font-size:1rem;text-align:center;max-width:44%;line-height:1.25;box-shadow:0 3px 0 var(--ink)}
+.node small{display:block;font-size:.8rem;color:#5B6490;font-weight:900}
+.node.c{background:var(--sun);font-size:1.15rem;padding:8px 14px;max-width:40%}
+.node.c .emo{font-size:2rem;display:block}
+.forms{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.fb{min-height:60px;min-width:130px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.1rem;box-shadow:0 4px 0 var(--ink);padding:6px 14px}
+.fb[aria-pressed="true"]{background:var(--sun)}
+.fb.bad{background:#FFD3DC;animation:sh .35s}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;width:100%;max-width:760px}
+.op{min-height:120px;border-radius:20px;border:3px solid var(--ink);background:#fff;box-shadow:0 5px 0 var(--ink);font-weight:900;font-size:1.1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px}
+.op .emo{font-size:54px;line-height:1}
+.op.ok{background:#C9F2DF}.op.bad{background:#FFD3DC;animation:sh .35s}
+/* вільний конструктор */
+.free{display:grid;gap:10px}
+.frow{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px}
+.frow input,.fname input{min-height:46px;border:3px solid var(--ink);border-radius:12px;padding:6px 10px;font-weight:700;font-size:1.05rem;width:100%;background:#fff}
+.fname{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.emopick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.emopick button{width:46px;height:46px;border-radius:12px;border:3px solid var(--ink);background:#fff;font-size:1.5rem;padding:0}
+.emopick button[aria-pressed="true"]{background:var(--sun)}
+.del{border-radius:12px;border:3px solid var(--ink);background:#FFE3E8;font-weight:900}
+#tip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;max-width:min(92%,600px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.1rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip.bad{background:#FFE3E8}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:860px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{min-height:68px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 var(--ink)}
+.lvb .em{font-size:1.5rem}.lvb .ty{font-size:.72rem;color:#5B6490}.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#E3F4FF;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul,.ib ol{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:640px){.lvls{grid-template-columns:repeat(3,1fr)}.panel{padding:16px}.card{width:100%}.card .big{font-size:64px}.vrow{grid-template-columns:1fr}.sch{height:380px}.node{font-size:.9rem;max-width:46%}.frow{grid-template-columns:1fr 1fr 40px}}
+@media (prefers-reduced-motion:reduce){.chip.bad,.fb.bad,.op.bad{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" id="erP" aria-label="Помилки">✖ <b id="erC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field"></div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},ov=$("ov"),field=$("field");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+/* ОБ’ЄКТИ: e — значок, n — назва, c — група, d — що про нього відомо, g — мета моделі,
+   f — властивості [назва, значення, хибне1, хибне2] */
+var OB=[
+ {e:"🍋",n:"Лимон",c:"їжа",d:"Лимон — жовтий плід овальної форми. Він дуже кислий на смак і росте на дереві.",g:"загадка про лимон для друзів",
+  f:[["Колір","жовтий","червоний","синій"],["Форма","овальна","квадратна","трикутна"],["Смак","кислий","солодкий","солоний"],["Де росте","на дереві","під землею","у морі"]]},
+ {e:"🍉",n:"Кавун",c:"їжа",d:"Кавун — великий круглий плід, зелений зі смужками. Усередині він червоний і солодкий. Важить приблизно 5 кг.",g:"опис кавуна, щоб купити його на ринку",
+  f:[["Колір","зелений зі смужками","жовтий","фіолетовий"],["Форма","кругла","квадратна","плоска"],["Смак","солодкий","гіркий","кислий"],["Маса","5 кг","5 г","500 кг"]]},
+ {e:"🥕",n:"Морква",c:"їжа",d:"Морква — довгий помаранчевий овоч. Вона хрустка й солодкувата, росте на грядці під землею.",g:"картка «Овочі нашого городу»",
+  f:[["Колір","помаранчевий","синій","білий"],["Форма","довга","кругла","квадратна"],["Смак","солодкуватий","гіркий","солоний"],["Де росте","на грядці","на дереві","у морі"]]},
+ {e:"🍌",n:"Банан",c:"їжа",d:"Банан — жовтий видовжений плід. Він солодкий і м’який, росте на пальмі в теплих краях.",g:"розповідь про фрукти теплих країн",
+  f:[["Колір","жовтий","синій","червоний"],["Форма","видовжена","кругла","квадратна"],["Смак","солодкий","кислий","солоний"],["Де росте","на пальмі","на грядці","під землею"]]},
+ {e:"🍎",n:"Яблуко",c:"їжа",d:"Це яблуко червоне й кругле. Воно соковите, солодко-кисле на смак і росте на яблуні — дереві.",g:"меню корисного перекусу",
+  f:[["Колір","червоний","синій","чорний"],["Форма","кругла","довга","трикутна"],["Смак","солодко-кислий","гіркий","солоний"],["Де росте","на дереві","під землею","у воді"]]},
+ {e:"🐱",n:"Кіт",c:"тварини",d:"Кіт вкритий м’яким хутром і має 4 лапи. Він каже «няв» і дуже любить рибу.",g:"розповідь про домашнього улюбленця",
+  f:[["Покрив тіла","хутро","пір’я","луска"],["Кількість лап","4","2","8"],["Звук","«няв»","«гав»","«кря»"],["Улюблена їжа","риба","сіно","зерно"]]},
+ {e:"🐶",n:"Собака",c:"тварини",d:"Собака вкритий хутром і має 4 лапи. Він гавкає «гав» і любить гризти кістку.",g:"картка «Хто живе поруч з людиною»",
+  f:[["Покрив тіла","хутро","луска","пір’я"],["Кількість лап","4","6","2"],["Звук","«гав»","«няв»","«му»"],["Улюблена їжа","кістка","сіно","нектар"]]},
+ {e:"🦆",n:"Качка",c:"тварини",d:"Качка вкрита пір’ям і має 2 лапи з перетинками. Вона кряче «кря» і живе біля води.",g:"загадка про свійського птаха",
+  f:[["Покрив тіла","пір’я","луска","хутро"],["Кількість лап","2","4","6"],["Звук","«кря»","«гав»","«няв»"],["Де живе","біля води","у пустелі","у норі"]]},
+ {e:"🐟",n:"Рибка",c:"тварини",d:"Рибка вкрита лускою і живе у воді. Вона плаває за допомогою плавців і зовсім не має лап.",g:"табличка біля акваріума",
+  f:[["Покрив тіла","луска","хутро","пір’я"],["Кількість лап","0","4","2"],["Як рухається","плаває","літає","стрибає"],["Де живе","у воді","на дереві","у норі"]]},
+ {e:"🐝",n:"Бджола",c:"тварини",d:"Бджола жовто-чорна, має 6 лапок і крильця. Вона дзижчить «дзз» і збирає нектар із квітів.",g:"плакат «Корисні комахи»",
+  f:[["Колір","жовто-чорний","зелений","білий"],["Кількість лап","6","4","8"],["Звук","«дзз»","«гав»","«кря»"],["Що робить","збирає нектар","гризе кістку","ловить мишей"]]},
+ {e:"🐘",n:"Слон",c:"тварини",d:"Слон — велетенська сіра тварина з довгим хоботом. Він важить близько 5 тонн і живе в савані.",g:"сторінка дитячої енциклопедії про слона",
+  f:[["Колір","сірий","рожевий","зелений"],["Маса","5 тонн","5 кг","50 г"],["Особливість","довгий хобот","довга шия","твердий панцир"],["Де живе","у савані","в Антарктиді","у ставку"]]},
+ {e:"🦒",n:"Жираф",c:"тварини",d:"Жираф — найвища тварина. У нього плямисте забарвлення і дуже довга шия. Він їсть листя з дерев. Зріст жирафа — 5 м.",g:"екскурсія в зоопарк: табличка біля вольєра",
+  f:[["Забарвлення","плямисте","смугасте","біле"],["Особливість","довга шия","довгий хобот","твердий панцир"],["Їжа","листя дерев","риба","нектар"],["Зріст","5 м","50 см","1 м"]]},
+ {e:"🐢",n:"Черепаха",c:"тварини",d:"Черепаха має твердий панцир і 4 лапи. Вона рухається дуже повільно і їсть траву та овочі.",g:"пам’ятка, як доглядати черепаху",
+  f:[["Особливість","твердий панцир","довгий хобот","крила"],["Кількість лап","4","2","8"],["Швидкість","дуже повільна","дуже швидка","як у ракети"],["Їжа","трава й овочі","м’ясо","нектар"]]},
+ {e:"🖥️",n:"Монітор",c:"пристрої",d:"Монітор — пристрій виведення. Він показує зображення на прямокутному екрані. Розмір екрана — 24 дюйми.",g:"опис монітора для комп’ютерного класу",
+  f:[["Тип пристрою","виведення","введення","зберігання"],["Що робить","показує зображення","друкує","записує звук"],["Форма екрана","прямокутна","кругла","трикутна"],["Розмір екрана","24 дюйми","2 дюйми","240 дюймів"]]},
+ {e:"⌨️",n:"Клавіатура",c:"пристрої",d:"Клавіатура — пристрій введення. Нею вводять текст. Вона прямокутна, на ній 104 клавіші.",g:"картка «Пристрої введення»",
+  f:[["Тип пристрою","введення","виведення","зберігання"],["Що робить","вводить текст","показує фільм","друкує"],["Форма","прямокутна","кругла","трикутна"],["Кількість клавіш","104","3","1000"]]},
+ {e:"🖱️",n:"Миша",c:"пристрої",d:"Комп’ютерна миша — пристрій введення. Вона керує курсором. У неї 2 кнопки й коліщатко. Ця миша чорна.",g:"інструкція «Як працювати з мишею»",
+  f:[["Тип пристрою","введення","виведення","зберігання"],["Що робить","керує курсором","друкує","показує фото"],["Кнопки","2 і коліщатко","50","немає"],["Колір","чорний","рожевий","золотий"]]},
+ {e:"🖨️",n:"Принтер",c:"пристрої",d:"Принтер — пристрій виведення. Він друкує текст і малюнки на папері. Цей принтер білий. Для роботи йому потрібні папір і фарба.",g:"заявка: купити принтер для школи",
+  f:[["Тип пристрою","виведення","введення","зберігання"],["Що робить","друкує на папері","вводить текст","керує курсором"],["Колір","білий","зелений","рожевий"],["Що потрібно","папір і фарба","вода й мило","пісок"]]},
+ {e:"🎧",n:"Навушники",c:"пристрої",d:"Навушники — пристрій виведення звуку. Вони чорні й підключаються без дроту.",g:"опис навушників для оголошення «Знайдено»",
+  f:[["Тип пристрою","виведення","введення","зберігання"],["Що роблять","відтворюють звук","друкують","показують фото"],["Колір","чорний","прозорий","золотий"],["Підключення","без дроту","мотузкою","через водопровід"]]},
+ {e:"🎒",n:"Рюкзак",c:"речі",d:"Цей рюкзак синій, зроблений із тканини. У нього 3 кишені, які застібаються на блискавку.",g:"оголошення «Загубився рюкзак»",
+  f:[["Колір","синій","жовтий","рожевий"],["Матеріал","тканина","скло","камінь"],["Кількість кишень","3","30","0"],["Застібка","блискавка","мотузка","цвяхи"]]},
+ {e:"✏️",n:"Олівець",c:"речі",d:"Олівець зелений, зроблений з дерева. Його довжина — 15 см. Ним малюють і пишуть.",g:"список шкільного приладдя",
+  f:[["Колір","зелений","фіолетовий","золотий"],["Матеріал","дерево","скло","гума"],["Довжина","15 см","15 м","1 мм"],["Для чого","малювати й писати","різати папір","стирати"]]},
+ {e:"⚽",n:"М’яч",c:"речі",d:"Футбольний м’яч круглий, чорно-білий. Його виготовляють зі шкіри, ним грають у футбол.",g:"опис спортивного інвентарю",
+  f:[["Форма","кругла","квадратна","трикутна"],["Колір","чорно-білий","зелений","фіолетовий"],["Матеріал","шкіра","скло","дерево"],["Гра","футбол","шахи","хованки"]]},
+ {e:"📕",n:"Книжка",c:"речі",d:"Ця книжка має червону обкладинку і 48 сторінок. У ній казки з малюнками.",g:"картка для шкільної бібліотеки",
+  f:[["Колір обкладинки","червоний","зелений","білий"],["Кількість сторінок","48","4","4800"],["Що в ній","казки","рецепти","номери телефонів"],["Малюнки","є","немає","лише на обкладинці"]]},
+ {e:"☀️",n:"Сонце",c:"природа",d:"Сонце — дуже гаряча зірка круглої форми. Воно жовте і світить удень.",g:"загадка про небесне світило",
+  f:[["Колір","жовтий","синій","зелений"],["Форма","кругла","квадратна","трикутна"],["Температура","дуже гаряче","крижане","холодне"],["Коли видно","удень","лише вночі","ніколи"]]},
+ {e:"🌳",n:"Дуб",c:"природа",d:"Дуб — високе дерево, до 20 м заввишки. Його листя різьблене, а плоди — жолуді. Дуби живуть сотні років.",g:"табличка в парку біля дуба",
+  f:[["Висота","20 м","20 см","2 км"],["Листя","різьблене","голки","немає"],["Плоди","жолуді","яблука","банани"],["Вік","сотні років","1 тиждень","1 рік"]]},
+ {e:"🌻",n:"Соняшник",c:"природа",d:"Соняшник має жовті пелюстки і високе стебло — до 2 м. Його плоди — насіння. Квітка повертається до сонця.",g:"щоденник спостережень за рослиною",
+  f:[["Колір пелюсток","жовтий","синій","чорний"],["Висота","2 м","2 см","20 м"],["Плоди","насіння","жолуді","шишки"],["Особливість","повертається до сонця","світиться вночі","плаває"]]},
+ {e:"⛄",n:"Сніговик",c:"природа",d:"Сніговик білий, зліплений зі снігу. Замість носа в нього морквина. Навесні він тане.",g:"зимова загадка",
+  f:[["Колір","білий","зелений","червоний"],["Матеріал","сніг","пісок","дерево"],["Ніс","морквина","огірок","ґудзик"],["Коли тане","навесні","взимку","ніколи"]]},
+ {e:"🚲",n:"Велосипед",c:"транспорт",d:"Велосипед має 2 колеса і їде, коли крутиш педалі. Цей велосипед червоний, на ньому їде 1 людина.",g:"оголошення «Продам велосипед»",
+  f:[["Кількість коліс","2","4","10"],["Як рухається","крутять педалі","на бензині","під вітрилом"],["Колір","червоний","білий","зелений"],["Пасажирів","1","40","100"]]},
+ {e:"🚌",n:"Автобус",c:"транспорт",d:"Шкільний автобус жовтий, має 6 коліс. Він їде завдяки двигуну і перевозить до 40 пасажирів.",g:"розповідь про шкільний автобус",
+  f:[["Кількість коліс","6","2","1"],["Як рухається","двигун","крутять педалі","під вітрилом"],["Колір","жовтий","фіолетовий","прозорий"],["Пасажирів","40","1","2"]]},
+ {e:"🚀",n:"Ракета",c:"транспорт",d:"Ракета біла й висока. Вона летить у космос завдяки потужному двигуну і везе космонавтів.",g:"плакат «Подорож у космос»",
+  f:[["Колір","білий","рожевий","зелений"],["Куди летить","у космос","під воду","у нору"],["Як рухається","потужний двигун","крутять педалі","під вітрилом"],["Кого везе","космонавтів","корів","рибок"]]}
+];
+/* зайві властивості для кожної групи: такі властивості не стосуються об’єкта */
+var NZ={
+ "їжа":[["Кількість коліс","4"],["Звук","«гав»"],["Кількість кишень","3"],["Тип пристрою","введення"],["Улюблена пісня","весела"],["Кількість сторінок","48"]],
+ "тварини":[["Кількість коліс","2"],["Кількість сторінок","100"],["Тип пристрою","виведення"],["Матеріал","пластик"],["Кількість клавіш","104"],["Застібка","блискавка"]],
+ "пристрої":[["Смак","солодкий"],["Улюблена їжа","риба"],["Покрив тіла","хутро"],["Кількість лап","4"],["Де росте","на дереві"],["Улюблена пісня","весела"]],
+ "речі":[["Смак","кислий"],["Кількість лап","4"],["Улюблена їжа","кістка"],["Покрив тіла","пір’я"],["Звук","«няв»"],["Де росте","на грядці"]],
+ "природа":[["Кількість коліс","4"],["Кількість кишень","3"],["Тип пристрою","виведення"],["Кількість клавіш","104"],["Кількість сторінок","48"],["Улюблена гра","хованки"]],
+ "транспорт":[["Смак","солодкий"],["Покрив тіла","хутро"],["Кількість лап","4"],["Де росте","на дереві"],["Улюблена їжа","риба"],["Кількість сторінок","48"]]};
+var FORMS=[["table","📊 Таблиця","таблиці"],["text","📝 Текст","тексту"],["scheme","🔀 Схема","схеми"]];
+var TY={rec:["🔍","Впізнай"],fill:["✍️","Заповни"],build:["🧩","Склади"],bug:["🐞","Помилка"],extra:["✂️","Зайве"],bug2:["🐞","2 помилки"]};
+var LV=[{n:"Легкий",a:"впізнай · заповни · знайди помилку"},{n:"Середній",a:"склади модель · знайди зайве"},{n:"Складний",a:"модель у потрібній формі"}];
+/* детермінований «випадок» */
+function rng(seed){var x=seed*2654435761%4294967296||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function shuf(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function lc(s){return s.charAt(0).toLowerCase()+s.slice(1)}
+/* опис завдання L (0..2), s (0..14) */
+function P(L,s){var r=rng(1000+L*97+s*13),ty;
+ if(L===0)ty=s<5?"rec":s<10?"fill":"bug";
+ else if(L===1)ty=s<5?"rec":s<10?"build":s<13?"extra":"bug";
+ else ty=s<4?"rec":s<11?"build":"bug2";
+ var oi=shuf(OB.map(function(_,i){return i}),rng(77+L*31))[s],o=OB[oi];
+ var p={L:L,s:s,ty:ty,o:o,oi:oi,r:r};
+ var form=FORMS[(s+L)%3][0];
+ if(ty==="rec"){
+  var same=OB.filter(function(x){return x.c===o.c&&x!==o}),other=OB.filter(function(x){return x.c!==o.c}),nd=L===0?2:3,ds;
+  if(L===0)ds=shuf(other,r).slice(0,2);
+  else if(L===1)ds=shuf(same,r).slice(0,1).concat(shuf(other,r).slice(0,2));
+  else{ds=shuf(same,r).slice(0,3);if(ds.length<3)ds=ds.concat(shuf(other,r).slice(0,3-ds.length))}
+  var facts=o.f.map(function(f,i){return i});
+  if(L===2){var drop=[s%4,(s+1)%4,(s+2)%4,(s+3)%4];for(var q=0;q<4;q++){var t=facts.filter(function(i){return i!==drop[q]});if(ds.every(function(d){return t.some(function(i){return!d.f.some(function(g){return g[0]===o.f[i][0]&&g[1]===o.f[i][1]})})})){facts=t;break}}}
+  p.facts=facts;p.form=L===0?"table":form;p.opts=shuf([o].concat(ds),r);
+ }else if(ty==="fill"){p.n=4;p.form="table"}
+ else if(ty==="build"){p.n=L===1?3:4;var nz=shuf(NZ[o.c],r).slice(0,p.n);
+  p.props=shuf(o.f.slice(0,p.n).map(function(f){return{k:f[0],need:1}}).concat(nz.map(function(z){return{k:z[0],need:0}})),r);
+  p.vals=o.f.slice(0,p.n).map(function(f){return shuf([f[1],f[2],f[3]],r)});
+  p.need=L===2?form:null}
+ else{ /* помилки в моделі */
+  var items=o.f.map(function(f){return{k:f[0],v:f[1]}}),wrong=[];
+  if(ty==="bug"||ty==="bug2"){var wi=(s*3+L)%4;items[wi]={k:o.f[wi][0],v:o.f[wi][2],bad:"v",fix:o.f[wi][1]};wrong.push(wi)}
+  if(ty==="extra"||ty==="bug2"){var z=NZ[o.c][(s+L)%NZ[o.c].length],at=1+(s%3);items.splice(at,0,{k:z[0],v:z[1],bad:"x"});}
+  p.items=items;p.form=L===0?"table":form}
+ return p}
+/* звук */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_km_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function good(){beep(660,.08);setTimeout(function(){beep(880,.1)},80)}
+function bad(){beep(210,.2,"triangle")}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_km_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_km")||"{}")||{}}catch(_){best={}}
+function saveBest(){try{localStorage.setItem("fi_km",JSON.stringify(best))}catch(_){}}
+function tip(t,isBad,ms){var e=$("tip");e.textContent=t;e.className=isBad?"bad":"";e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2600)}
+/* МОДЕЛЬ у трьох формах. items: [{k,v}], opt: {hide:назва прихована, ck:можна клацати} */
+function model(o,items,form,opt){opt=opt||{};var name=opt.hide?"Що це?":o.n,emo=opt.hide?"❓":o.e,h='<div class="mdl" data-form="'+form+'"><div class="mh">'+(form==="table"?"📊 Модель-таблиця":form==="text"?"📝 Модель-текст":"🔀 Модель-схема")+'</div>';
+ var ck=function(i){return opt.ck?' class="ck" tabindex="0" role="button" data-k="'+i+'"':''};
+ if(form==="table"){h+='<table><caption class="sr" style="caption-side:top;font-weight:900;font-size:1.1rem;padding-bottom:6px"><span class="emo">'+esc(emo)+'</span> '+esc(name)+'</caption><thead><tr><th>Властивість</th><th>Значення</th></tr></thead><tbody>'+
+  items.map(function(it,i){return'<tr'+ck(i)+'><td>'+esc(it.k)+'</td><td>'+esc(it.v)+'</td></tr>'}).join("")+'</tbody></table>'}
+ else if(form==="text"){h+='<p class="txt"><b><span class="emo">'+esc(emo)+'</span> '+esc(name)+(opt.hide?"":".")+'</b> '+items.map(function(it,i){return'<span'+(opt.ck?' class="seg ck" tabindex="0" role="button" data-k="'+i+'"':' class="seg"')+'>'+esc(i?lc(it.k):it.k)+' — '+esc(it.v)+'</span>'}).join("; ")+'.</p>'}
+ else{var n=items.length,pos=items.map(function(_,i){var a=-Math.PI/2+i*2*Math.PI/n;return[50+36*Math.cos(a),50+38*Math.sin(a)]});
+  h+='<div class="sch"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+pos.map(function(p){return'<line x1="50" y1="50" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="#1F2A5C" stroke-width="3" vector-effect="non-scaling-stroke"/>'}).join("")+'</svg>'+
+   '<div class="node c" style="left:50%;top:50%"><span class="emo">'+esc(emo)+'</span>'+esc(name)+'</div>'+
+   items.map(function(it,i){return'<div class="node'+(opt.ck?' ck':'')+'"'+(opt.ck?' tabindex="0" role="button" data-k="'+i+'"':'')+' style="left:'+pos[i][0].toFixed(1)+'%;top:'+pos[i][1].toFixed(1)+'%"><small>'+esc(it.k)+'</small>'+esc(it.v)+'</div>'}).join("")+'</div>'}
+ return h+'</div>'}
+function card(o,lab){return'<div class="card"><span class="lab">'+(lab||"Що відомо про об’єкт")+'</span><div class="big emo" aria-hidden="true">'+o.e+'</div><h3>'+esc(o.n)+'</h3><p>'+esc(o.d)+'</p></div>'}
+function bindCk(root,fn){[].forEach.call(root.querySelectorAll("[data-k]"),function(el){el.onclick=function(){fn(+el.dataset.k,el)};el.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fn(+el.dataset.k,el)}}})}
+/* ГРА */
+var S=null,curTab=0;
+function err(msg){S.err++;$("erC").textContent=S.err;bad();if(msg)tip(msg,true,3000)}
+function head(t,sub,goal){return'<div class="task">'+t+(goal?'<br><span class="goal">🎯 Мета: '+esc(goal)+'</span>':'')+(sub?'<small>'+sub+'</small>':'')+'</div>'}
+function start(L,s){var p=P(L,s);ov.hidden=true;$("tip").hidden=true;$("erP").hidden=false;
+ S={L:L,s:s,p:p,err:0,done:false};$("erC").textContent="0";
+ $("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";
+ ({rec:rec,fill:fill,build:build,bug:bug,extra:bug,bug2:bug})[p.ty](p);field.scrollTop=0}
+/* 1. Впізнай об’єкт за моделлю */
+function rec(p){var o=p.o,items=p.facts.map(function(i){return{k:o.f[i][0],v:o.f[i][1]}});
+ field.innerHTML=head("Впізнай об’єкт за його інформаційною моделлю!","Прочитай модель і обери, який об’єкт вона описує")+'<div class="stage"><div class="work" style="max-width:560px">'+model(o,items,p.form,{hide:true})+'</div></div>'+
+  '<div class="opts" id="opts">'+p.opts.map(function(x,i){return'<button class="op" type="button" data-o="'+i+'"><span class="emo" aria-hidden="true">'+x.e+'</span>'+esc(x.n)+'</button>'}).join("")+'</div>';
+ [].forEach.call(field.querySelectorAll("[data-o]"),function(b){b.onclick=function(){if(S.done)return;var x=p.opts[+b.dataset.o];
+  if(x===o){b.classList.add("ok");S.done=true;good();tip("Так! Це "+o.n.toLowerCase()+" "+o.e,false,1800);setTimeout(finish,1100)}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;err("Ні, це не "+x.n.toLowerCase()+". Перевір кожну властивість у моделі.")}}})}
+/* 2. Заповни значення (властивості вже обрані) */
+function valuesHtml(p,props){return'<div class="panelw"><h4>✍️ Обери значення кожної властивості</h4>'+props.map(function(k,i){return'<div class="vrow" id="vr'+i+'"><b>'+esc(k)+'</b><div class="chips" role="group" aria-label="'+esc(k)+'">'+p.vals[i].map(function(v,j){return'<button class="chip" type="button" aria-pressed="false" data-v="'+i+'" data-j="'+j+'">'+esc(v)+'</button>'}).join("")+'</div></div>'}).join("")+'</div>'}
+function bindVals(p){S.pick=p.vals.map(function(){return-1});
+ [].forEach.call(field.querySelectorAll("[data-v]"),function(b){b.onclick=function(){if(S.done||S.lockV)return;var i=+b.dataset.v;S.pick[i]=+b.dataset.j;
+  [].forEach.call(field.querySelectorAll('[data-v="'+i+'"]'),function(z){z.setAttribute("aria-pressed",z===b?"true":"false");z.classList.remove("bad")});$("vr"+i).classList.remove("bad");beep(520,.04)}})}
+function checkVals(p){var o=p.o,wrong=0,empty=0;
+ p.vals.forEach(function(vs,i){var j=S.pick[i];if(j<0){empty++;return}var b=field.querySelector('[data-v="'+i+'"][data-j="'+j+'"]');
+  if(vs[j]===o.f[i][1])b.classList.add("ok");else{wrong++;b.classList.add("bad");$("vr"+i).classList.add("bad")}});
+ if(empty){tip("Обери значення для кожної властивості 🙂",false,2000);return false}
+ if(wrong){err(wrong===1?"Одне значення не таке, як в описі об’єкта. Перечитай опис!":"Кілька значень не збігаються з описом. Перечитай опис!");return false}
+ return true}
+function fill(p){var o=p.o;p.vals=o.f.map(function(f){return shuf([f[1],f[2],f[3]],p.r)});
+ field.innerHTML=head("Заповни інформаційну модель: "+esc(o.n.toLowerCase())+" "+o.e,"Властивості вже обрано. Прочитай опис і обери правильні значення")+'<div class="stage">'+card(o)+'<div class="work">'+valuesHtml(p,o.f.map(function(f){return f[0]}))+'<div class="ctrl"><button class="btn g" id="okB" type="button">Перевірити ✅</button></div><div id="res"></div></div></div>';
+ bindVals(p);$("okB").onclick=function(){if(S.done)return;if(checkVals(p)){S.done=true;$("okB").disabled=true;good();
+  $("res").innerHTML=model(o,o.f.map(function(f){return{k:f[0],v:f[1]}}),"table");tip("Модель готова! 🎉",false,1600);setTimeout(finish,1700)}}}
+/* 3. Склади модель: властивості → значення → форма */
+function stepsHtml(n){return'<div class="steps">'+["1. 📋 Властивості","2. ✍️ Значення","3. 📝 Форма"].map(function(t,i){return'<span class="step'+(i<n?" ok":i===n?" now":"")+'">'+t+'</span>'}).join("")+'</div>'}
+function build(p){var o=p.o;S.st=0;S.sel={};
+ var goal=p.o.g;
+ field.innerHTML=head("Склади інформаційну модель: "+esc(o.n.toLowerCase())+" "+o.e+(p.need?" — у формі "+FORMS.filter(function(f){return f[0]===p.need})[0][2]:""),"Обери тільки ті властивості, які стосуються об’єкта й потрібні для мети",goal)+'<div id="stp">'+stepsHtml(0)+'</div><div class="stage">'+card(o)+'<div class="work" id="wk"></div></div>';
+ stepProps(p)}
+function stepProps(p){var o=p.o;
+ $("wk").innerHTML='<div class="panelw"><h4>📋 Які властивості потрібні? Обери '+p.n+'</h4><div class="chips">'+p.props.map(function(x,i){return'<button class="chip" type="button" aria-pressed="false" data-p="'+i+'">'+esc(x.k)+'</button>'}).join("")+'</div></div><div class="ctrl"><button class="btn g" id="okB" type="button">Далі →</button></div>';
+ [].forEach.call(field.querySelectorAll("[data-p]"),function(b){b.onclick=function(){if(S.st)return;var i=+b.dataset.p;S.sel[i]=!S.sel[i];b.setAttribute("aria-pressed",S.sel[i]?"true":"false");[].forEach.call(field.querySelectorAll(".chip.bad,.chip.miss"),function(z){z.classList.remove("bad","miss")});beep(520,.04)}});
+ $("okB").onclick=function(){var extra=[],miss=0,cnt=0;p.props.forEach(function(x,i){if(S.sel[i])cnt++;if(S.sel[i]&&!x.need)extra.push(i);if(!S.sel[i]&&x.need)miss++});
+  if(!cnt){tip("Натискай на властивості, щоб обрати їх 🙂",false,2000);return}
+  if(extra.length){extra.forEach(function(i){field.querySelector('[data-p="'+i+'"]').classList.add("bad")});
+   err("«"+p.props[extra[0]].k+"» — зайва властивість: "+o.n.toLowerCase()+" такої не має, і для мети вона не потрібна.");return}
+  if(miss){err("Ще не всі потрібні властивості обрано: треба "+p.n+". Подивись на опис об’єкта!");return}
+  good();S.st=1;$("stp").innerHTML=stepsHtml(1);stepVals(p)}}
+function stepVals(p){var o=p.o;S.lockV=false;
+ $("wk").innerHTML=valuesHtml(p,o.f.slice(0,p.n).map(function(f){return f[0]}))+'<div class="ctrl"><button class="btn g" id="okB" type="button">Далі →</button></div>';
+ bindVals(p);$("okB").onclick=function(){if(checkVals(p)){S.lockV=true;good();S.st=2;$("stp").innerHTML=stepsHtml(2);stepForm(p)}}}
+function stepForm(p){var o=p.o,items=o.f.slice(0,p.n).map(function(f){return{k:f[0],v:f[1]}});S.form=null;
+ $("wk").innerHTML='<div class="panelw"><h4>📝 '+(p.need?"Подай модель у потрібній формі":"Обери форму подання моделі")+'</h4><div class="forms">'+FORMS.map(function(f){return'<button class="fb" type="button" aria-pressed="false" data-f="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div></div><div id="pv"></div><div class="ctrl"><button class="btn g" id="okB" type="button" disabled>Готово ✅</button></div>';
+ [].forEach.call(field.querySelectorAll("[data-f]"),function(b){b.onclick=function(){if(S.done)return;var f=b.dataset.f;
+  if(p.need&&f!==p.need){b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err("Мета вимагає форму "+FORMS.filter(function(x){return x[0]===p.need})[0][2]+". Перечитай завдання!");return}
+  S.form=f;[].forEach.call(field.querySelectorAll("[data-f]"),function(z){z.setAttribute("aria-pressed",z===b?"true":"false");z.classList.remove("bad")});
+  $("pv").innerHTML=model(o,items,f);$("okB").disabled=false;beep(600,.05)}});
+ $("okB").onclick=function(){if(S.done||!S.form)return;S.done=true;$("okB").disabled=true;good();tip("Модель готова! 🎉",false,1600);setTimeout(finish,1300)}}
+/* 4. Що не так у моделі? */
+function bug(p){var o=p.o,need=p.items.filter(function(x){return x.bad}).length,ty=p.ty;S.found=0;
+ var t=ty==="extra"?"У моделі є зайва властивість. Знайди її!":ty==="bug"?"У моделі одна помилка. Знайди неправильне значення!":"У моделі 2 помилки: одне неправильне значення і одна зайва властивість. Знайди обидві!";
+ field.innerHTML=head(t,"Порівняй модель з описом об’єкта і клацни на помилку",ty==="bug"?"":o.g)+'<div class="stage">'+card(o)+'<div class="work">'+model(o,p.items,p.form,{ck:true})+'<div class="note" style="text-align:center;font-weight:800">Знайдено: <b id="fc">0</b> з '+need+'</div></div></div>';
+ bindCk(field,function(i,el){if(S.done||el.classList.contains("ok"))return;var it=p.items[i];
+  if(it.bad){el.classList.add("ok");S.found++;$("fc").textContent=S.found;good();
+   if(it.bad==="v"){var fx=document.createElement("span");fx.className="fix";fx.textContent="✔ правильно: "+it.fix;(el.tagName==="TR"?el.lastChild:el).appendChild(fx);tip("Так! За описом "+lc(it.k)+" — "+it.fix+".",false,2400)}
+   else tip("Так! «"+it.k+"» — зайва: "+o.n.toLowerCase()+" такої властивості не має.",false,2600);
+   if(S.found>=need){S.done=true;setTimeout(finish,1800)}}
+  else{el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");setTimeout(function(){el.classList.remove("bad")},900);err("Тут усе правильно: «"+it.k+" — "+it.v+"» збігається з описом.")}})}
+function stars(){return S.err===0?3:S.err<=2?2:1}
+var FACTS={rec:"Інформаційна модель описує об’єкт словами, таблицею чи схемою. За добре складеною моделлю об’єкт легко впізнати!",
+ fill:"Кожна властивість має назву (наприклад, «колір») і значення (наприклад, «жовтий»).",
+ build:"Як створити модель: 🎯 обрати об’єкт і мету → 📋 властивості → ✍️ значення → 📝 форму подання.",
+ bug:"Модель має бути правильною: значення властивостей повинні відповідати справжньому об’єкту.",
+ extra:"У модель беруть лише ті властивості, які потрібні для мети. Зайве тільки заважає!",
+ bug2:"Добра модель — правильна (без помилок) і корисна (тільки потрібні властивості)."};
+function finish(){$("tip").hidden=true;var st=stars(),key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;saveBest()}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Чудово! Без жодної помилки! 🎉":st===2?"Молодець! 👏":"Готово! Наступного разу — ще уважніше")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div>'+
+  '<p class="fact">💡 '+FACTS[S.p.ty]+'</p><p class="note">Помилок: '+S.err+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};($("nx")||$("rp")).focus({preventScroll:true})}
+/* ВІЛЬНИЙ КОНСТРУКТОР */
+var FE=["🐱","🐶","🐟","🦋","🌳","🌻","🍎","🍋","🖥️","📱","🎒","⚽","🚲","🏠","🏫","⭐"];
+var FR=null;
+function freeMode(){ov.hidden=true;S=null;$("erP").hidden=true;$("lvN").textContent="🛠 Вільний конструктор";
+ if(!FR)FR={e:"🐱",n:"Мій кіт",rows:[["Колір","сірий"],["Вік","2 роки"],["Улюблена іграшка","м’ячик"]],form:"table"};
+ field.innerHTML=head("🛠 Вільний конструктор моделей","Обери об’єкт, додай властивості та їхні значення, вибери форму — і модель готова!")+
+  '<div class="stage"><div class="work" style="max-width:520px"><div class="panelw free"><h4>🎯 Об’єкт</h4><div class="emopick" role="group" aria-label="Значок об’єкта">'+FE.map(function(e){return'<button type="button" class="emo" aria-pressed="'+(e===FR.e)+'" data-e="'+e+'">'+e+'</button>'}).join("")+'</div>'+
+  '<div class="fname"><b>Назва:</b><input id="fn" maxlength="30" value="'+esc(FR.n)+'" aria-label="Назва об’єкта"></div>'+
+  '<h4 style="margin-top:6px">📋 Властивості та ✍️ значення</h4><div id="rows"></div><button class="btn sm w" id="addR" type="button">➕ Додати властивість</button></div>'+
+  '<div class="panelw"><h4>📝 Форма подання</h4><div class="forms">'+FORMS.map(function(f){return'<button class="fb" type="button" aria-pressed="'+(f[0]===FR.form)+'" data-f="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div></div>'+
+  '<div class="ctrl"><button class="btn w sm" id="clr" type="button">🧹 Почати спочатку</button></div></div><div class="work" id="pv" style="max-width:560px"></div></div>';
+ function rows(){$("rows").innerHTML=FR.rows.map(function(r,i){return'<div class="frow"><input data-r="'+i+'" data-c="0" maxlength="24" placeholder="Властивість" aria-label="Властивість '+(i+1)+'" value="'+esc(r[0])+'"><input data-r="'+i+'" data-c="1" maxlength="30" placeholder="Значення" aria-label="Значення '+(i+1)+'" value="'+esc(r[1])+'"><button class="del" type="button" data-d="'+i+'" aria-label="Видалити рядок">✖</button></div>'}).join("");
+  [].forEach.call($("rows").querySelectorAll("input"),function(inp){inp.oninput=function(){FR.rows[+inp.dataset.r][+inp.dataset.c]=inp.value;prev()}});
+  [].forEach.call($("rows").querySelectorAll("[data-d]"),function(b){b.onclick=function(){FR.rows.splice(+b.dataset.d,1);rows();prev()}});
+  $("addR").disabled=FR.rows.length>=6}
+ function prev(){var it=FR.rows.filter(function(r){return r[0].trim()||r[1].trim()}).map(function(r){return{k:r[0].trim()||"…",v:r[1].trim()||"…"}});
+  $("pv").innerHTML=it.length?model({e:FR.e,n:FR.n.trim()||"Мій об’єкт"},it,FR.form):'<div class="panelw" style="text-align:center;font-weight:800">Додай хоча б одну властивість — і тут з’явиться модель 🙂</div>'}
+ [].forEach.call(field.querySelectorAll("[data-e]"),function(b){b.onclick=function(){FR.e=b.dataset.e;[].forEach.call(field.querySelectorAll("[data-e]"),function(z){z.setAttribute("aria-pressed",z===b?"true":"false")});prev()}});
+ [].forEach.call(field.querySelectorAll("[data-f]"),function(b){b.onclick=function(){FR.form=b.dataset.f;[].forEach.call(field.querySelectorAll("[data-f]"),function(z){z.setAttribute("aria-pressed",z===b?"true":"false")});prev()}});
+ $("fn").oninput=function(){FR.n=this.value;prev()};
+ $("addR").onclick=function(){if(FR.rows.length<6){FR.rows.push(["",""]);rows();var ins=$("rows").querySelectorAll("input");ins[ins.length-2].focus()}};
+ $("clr").onclick=function(){FR={e:"⭐",n:"",rows:[["",""]],form:FR.form};freeMode();$("fn").focus()};
+ rows();prev();field.scrollTop=0}
+/* МЕНЮ */
+function menu(tab){S=null;$("lvN").textContent="";$("tip").hidden=true;if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var p=P(curTab,s),b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";
+  lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+': '+TY[p.ty][1]+'"><span class="em emo" aria-hidden="true">'+p.o.e+'</span><span>'+(s+1)+'</span><span class="ty">'+TY[p.ty][0]+' '+TY[p.ty][1]+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Конструктор моделей</h1><p>Створюй інформаційні моделі: обирай властивості, значення та форму — таблицю, текст чи схему.</p>'+
+  '<div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="fr" type="button">🛠 Вільний конструктор</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});
+ [].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("fr").onclick=freeMode;$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){S=null;ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">Конструктор моделей</h1><p>Тренажер до уроку «Створення інформаційної моделі» · 4 клас</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета гри</h2><p>Навчитися складати інформаційні моделі за планом і перевіряти їх: впізнавати об’єкт за моделлю, знаходити помилки та зайві властивості.</p><ol style="margin-top:8px"><li>🎯 Обираємо об’єкт і мету</li><li>📋 Визначаємо потрібні властивості</li><li>✍️ Записуємо значення властивостей</li><li>📝 Обираємо форму: таблиця, текст чи схема</li></ol></div>'+
+ '<div class="ib"><h2>🧠 Які навички тренуються</h2><ul><li>Розрізняти назву властивості та її значення</li><li>Обирати лише потрібні для мети властивості</li><li>Подавати модель у формі таблиці, тексту чи схеми</li><li>Уважно читати й порівнювати модель з об’єктом</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">9–10 років</span><span class="age">4 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b>: впізнай об’єкт за моделлю-таблицею, заповни значення, знайди неправильне значення</li><li><b>Середній</b>: склади модель з 3 властивостей, знайди зайву властивість</li><li><b>Складний</b>: склади модель з 4 властивостей у потрібній формі, знайди 2 помилки</li><li><b>🛠 Вільний конструктор</b>: створи модель будь-якого об’єкта самостійно</li></ul><p style="margin-top:8px">У кожному рівні 15 завдань. Зірки — за точність: без помилок ★★★.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&ov.hidden)menu()});
+window.KM={start:start,P:P,OB:OB,NZ:NZ,free:freeMode,st:function(){return S&&{err:S.err,done:S.done,ty:S.p.ty}}};
+intro();
+})();
+</script>
+</body>
+</html>
