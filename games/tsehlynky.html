@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цеглинки — конструктор для дітей</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { position: absolute; background: rgba(255,255,255,.94); border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25); padding: 10px; z-index: 2; box-sizing: border-box; }
+  #catalog { left: 10px; top: 10px; bottom: 10px; width: 270px; overflow: auto; }
+  #side { right: 10px; top: 10px; width: 170px; }
+  #top { position: absolute; top: 10px; left: 300px; right: 200px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+  button.btn { background: #fff; border: 0; border-radius: 12px; padding: 8px 10px; font-size: 16px;
+    color: #1565c0; box-shadow: 0 2px 0 #b0bec5; cursor: pointer; }
+  button.btn.on { background: #1e88e5; color: #fff; }
+  button.btn:disabled { opacity: .4; cursor: default; }
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  .sw { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #fff;
+    box-shadow: 0 0 0 1px #90a4ae; cursor: pointer; padding: 0; }
+  .sw.on { box-shadow: 0 0 0 4px #1565c0; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  #info { position: absolute; left: 300px; bottom: 12px; background: rgba(255,255,255,.9); border-radius: 12px;
+    padding: 6px 12px; z-index: 2; font-size: 15px; color: #37474f; }
+  h3 { margin: 4px 2px 6px; color: #1565c0; font-size: 16px; }
+  #brand { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: rgba(255,255,255,.9);
+    border-radius: 12px; padding: 6px 12px; font-size: 18px; font-weight: 700; color: #e53935; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+<div class="panel" id="catalog"></div>
+
+<div id="top">
+  <button class="btn" id="undo">↶</button>
+  <button class="btn" id="redo">↷</button>
+  <button class="btn" id="rot">⟳ R</button>
+  <button class="btn" id="clear">🗑</button>
+  <button class="btn" id="zin">＋</button>
+  <button class="btn" id="zout">－</button>
+  <button class="btn" id="home">🏠</button>
+  <button class="btn" id="shot">📷</button>
+  <button class="btn" id="save">💾</button>
+</div>
+
+<div class="panel" id="side">
+  <h3>Кольори</h3>
+  <div class="swatches" id="swatches"></div>
+  <h3>Інструменти</h3>
+  <div class="tools">
+    <button class="btn" data-tool="place">Ставити</button>
+    <button class="btn" data-tool="move">Рухати</button>
+    <button class="btn" data-tool="select">Вибрати</button>
+    <button class="btn" data-tool="erase">Стерти</button>
+  </div>
+</div>
+
+<div id="info"></div>
+<div id="brand">Цеглинки</div>
+
+<script type="module">
+import { BrickWorld, mountCatalog, PALETTE, getPart } from './brick-library.js';
+
+const KEY = 'tsehlynky-v1';
+const canvas = document.getElementById('scene');
+const world = new BrickWorld(canvas, { onChange: () => refreshUI() });
+const brush = { id: 'b2x4', rot: false, color: PALETTE[0] };
+const state = { tool: 'place', selected: null, drag: null, ptr: { x: 0, y: 0, over: false } };
+let hl = null;
+
+// ----- Каталог -----
+mountCatalog(document.getElementById('catalog'), {
+  onPointerDown(id, e) {
+    brush.id = id;
+    state.drag = { type: 'catalog', id, sx: e.clientX, sy: e.clientY, active: false };
+    refreshUI();
+  },
+});
+
+// ----- Палітра та інструменти -----
+const swatches = document.getElementById('swatches');
+for (const hex of PALETTE) {
+  const b = document.createElement('button');
+  b.className = 'sw';
+  b.dataset.hex = hex;
+  b.style.background = '#' + hex.toString(16).padStart(6, '0');
+  b.onclick = () => pickColor(hex);
+  swatches.append(b);
+}
+function pickColor(hex) {
+  if (state.selected && world.items.includes(state.selected)) world.recolor(state.selected, hex);
+  else brush.color = hex;
+  refreshUI();
+}
+document.querySelectorAll('[data-tool]').forEach(b => {
+  b.onclick = () => { state.tool = b.dataset.tool; refreshUI(); };
+});
+
+// ----- Указник: натискання на полі -----
+canvas.addEventListener('pointerdown', e => {
+  if (state.drag) return;
+  const item = world.hitItem(e.clientX, e.clientY);
+  if (state.tool === 'move' && item) {
+    state.drag = { type: 'move', item, sx: e.clientX, sy: e.clientY, active: false };
+  } else {
+    state.drag = { type: 'click', sx: e.clientX, sy: e.clientY, active: false };
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  state.ptr = { x: e.clientX, y: e.clientY, over: e.target === canvas };
+  const d = state.drag;
+  if (!d || d.type === 'click') return;
+  if (!d.active) {
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    d.active = true;
+    world.controls.enabled = false;   // під час перетягування камера не крутиться
+    if (d.type === 'move') {
+      d.token = world.beginMove(d.item);
+      d.id = d.item.id; d.rot = d.item.rot; d.color = d.item.color;
+      state.selected = null;
+    } else {
+      d.rot = brush.rot; d.color = brush.color;
+    }
+  }
+  updateGhost();
+});
+
+window.addEventListener('pointerup', e => {
+  const d = state.drag;
+  state.drag = null;
+  world.controls.enabled = true;
+  world.hideGhost();
+  if (!d) return;
+  const over = e.target === canvas;
+
+  if (d.type === 'click') {
+    if (over && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= 6) handleClick(e.clientX, e.clientY);
+  } else if (d.type === 'catalog') {
+    if (d.active && over) {
+      const cell = world.cellAt(e.clientX, e.clientY);
+      if (cell) {
+        const a = world.anchorFor(d.id, d.rot, cell.point);
+        const it = world.place(d.id, a.cx, a.cz, d.rot, d.color);
+        if (it) state.selected = it;
+      }
+    }
+  } else if (d.type === 'move' && d.active) {
+    let cx = d.token.cx, cz = d.token.cz, rot = d.token.rot;
+    if (over) {
+      const cell = world.cellAt(e.clientX, e.clientY);
+      if (cell) {
+        const a = world.anchorFor(d.id, d.rot, cell.point);
+        cx = a.cx; cz = a.cz; rot = d.rot;
+      }
+    }
+    state.selected = world.endMove(d.token, cx, cz, rot);
+  }
+  refreshUI();
+});
+
+function updateGhost() {
+  const d = state.drag;
+  if (!d || !d.active) return;
+  const { x, y, over } = state.ptr;
+  const cell = over ? world.cellAt(x, y) : null;
+  if (!cell) { world.hideGhost(); return; }
+  const a = world.anchorFor(d.id, d.rot, cell.point);
+  world.showGhost(d.id, a.cx, a.cz, d.rot, d.color);
+}
+
+function handleClick(x, y) {
+  const item = world.hitItem(x, y);
+  switch (state.tool) {
+    case 'erase':
+      if (item) {
+        if (state.selected === item) state.selected = null;
+        world.remove(item);
+      }
+      break;
+    case 'select':
+    case 'move':
+      state.selected = item;
+      break;
+    case 'place': {
+      const cell = world.cellAt(x, y);
+      if (cell) {
+        const a = world.anchorFor(brush.id, brush.rot, cell.point);
+        const it = world.place(brush.id, a.cx, a.cz, brush.rot, brush.color);
+        if (it) state.selected = it;
+      }
+      break;
+    }
+  }
+  refreshUI();
+}
+
+// ----- Клавіатура -----
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') rotateCurrent();
+  else if ((e.ctrlKey || e.metaKey) && k === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) world.redo(); else world.undo();
+    state.selected = null;
+    refreshUI();
+  }
+});
+
+function rotateCurrent() {
+  const d = state.drag;
+  if (d && d.active) { d.rot = !d.rot; updateGhost(); return; }
+  if (state.selected && world.items.includes(state.selected)) {
+    state.selected = world.rotate(state.selected);
+  } else {
+    brush.rot = !brush.rot;
+  }
+  refreshUI();
+}
+
+// ----- Кнопки -----
+document.getElementById('undo').onclick = () => { world.undo(); state.selected = null; refreshUI(); };
+document.getElementById('redo').onclick = () => { world.redo(); state.selected = null; refreshUI(); };
+document.getElementById('rot').onclick = rotateCurrent;
+document.getElementById('clear').onclick = () => { world.clear(); state.selected = null; refreshUI(); };
+document.getElementById('zin').onclick = () => { world.controls.dollyIn(1.25); world.controls.update(); };
+document.getElementById('zout').onclick = () => { world.controls.dollyOut(1.25); world.controls.update(); };
+document.getElementById('home').onclick = () => world.home();
+document.getElementById('shot').onclick = () => {
+  const a = document.createElement('a');
+  a.href = world.screenshot();
+  a.download = 'moya-tsehlynka.png';
+  a.click();
+};
+document.getElementById('save').onclick = () => {
+  localStorage.setItem(KEY, world.save());
+};
+
+// ----- Оновлення інтерфейсу -----
+function setEmissive(item, k) {
+  item.obj.traverse(o => { if (o.isMesh) o.material.emissive.setRGB(k, k, k); });
+}
+
+function refreshUI() {
+  if (state.selected && !world.items.includes(state.selected)) state.selected = null;
+  if (hl && !world.items.includes(hl)) hl = null;
+  if (hl !== state.selected) {
+    if (hl) setEmissive(hl, 0);
+    hl = state.selected;
+    if (hl) setEmissive(hl, 0.2);
+  }
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === state.tool));
+  const shown = state.selected ? state.selected.color : brush.color;
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', Number(b.dataset.hex) === shown));
+  document.getElementById('rot').classList.toggle('on', brush.rot);
+  document.getElementById('undo').disabled = !world.undoStack.length;
+  document.getElementById('redo').disabled = !world.redoStack.length;
+  document.getElementById('info').textContent = state.selected
+    ? `Вибрано: ${getPart(state.selected.id).name}`
+    : `Деталь: ${getPart(brush.id).name}${brush.rot ? ' (повернута)' : ''}`;
+}
+
+try {
+  const saved = localStorage.getItem(KEY);
+  if (saved) world.load(saved);
+} catch (e) { /* збереження недоступне */ }
+refreshUI();
+</script>
+</body>
+</html>
