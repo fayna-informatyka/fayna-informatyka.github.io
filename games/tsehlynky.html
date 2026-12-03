@@ -49,6 +49,7 @@
   <button class="btn" id="home">🏠</button>
   <button class="btn" id="shot">📷</button>
   <button class="btn" id="save">💾</button>
+  <button class="btn" id="lang">EN</button>
 </div>
 
 <div class="panel" id="side">
@@ -70,7 +71,7 @@
 import { BrickWorld, mountCatalog, PALETTE, getPart, setLanguage } from './brick-library.js';
 
 const EN = new URLSearchParams(location.search).get('lang') === 'en';
-const KEY = EN ? 'bricks-en-v1' : 'tsehlynky-v1';
+const KEY = 'tsehlynky-v1';   // одна збережена будівля для обох мов
 setLanguage(EN ? 'en' : 'uk');
 if (EN) {
   document.documentElement.lang = 'en';
@@ -260,6 +261,12 @@ document.getElementById('shot').onclick = () => {
 };
 document.getElementById('save').onclick = () => {
   localStorage.setItem(KEY, world.save());
+};
+// Перемикач мови: зберігаємо будівлю і перезавантажуємо сторінку з іншою мовою
+document.getElementById('lang').textContent = EN ? 'UA' : 'EN';
+document.getElementById('lang').onclick = () => {
+  try { localStorage.setItem(KEY, world.save()); } catch (e) { /* без збереження */ }
+  location.search = EN ? '' : '?lang=en';
 };
 
 // ----- Оновлення інтерфейсу -----
