@@ -24,7 +24,7 @@
   #info { position: absolute; left: 300px; bottom: 12px; background: rgba(255,255,255,.9); border-radius: 12px;
     padding: 6px 12px; z-index: 2; font-size: 15px; color: #37474f; }
   h3 { margin: 4px 2px 6px; color: #1565c0; font-size: 16px; }
-  #lang { position: absolute; right: 12px; bottom: 62px; z-index: 3; min-width: 56px; font-weight: 700; }
+
   #brand { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: rgba(255,255,255,.9);
     border-radius: 12px; padding: 6px 12px; font-size: 18px; font-weight: 700; color: #e53935; }
 </style>
@@ -51,7 +51,7 @@
   <button class="btn" id="shot">📷</button>
   <button class="btn" id="save">💾</button>
 </div>
-<button class="btn" id="lang" type="button">EN</button>
+
 
 <div class="panel" id="side">
   <h3>Кольори</h3>
@@ -62,6 +62,11 @@
     <button class="btn" data-tool="move">Рухати</button>
     <button class="btn" data-tool="select">Вибрати</button>
     <button class="btn" data-tool="erase">Стерти</button>
+  </div>
+  <h3>Мова</h3>
+  <div class="tools">
+    <button class="btn" data-lang="uk" type="button">UA</button>
+    <button class="btn" data-lang="en" type="button">EN</button>
   </div>
 </div>
 
@@ -81,6 +86,7 @@ if (EN) {
   const h3 = document.querySelectorAll('#side h3');
   h3[0].textContent = 'Colors';
   h3[1].textContent = 'Tools';
+  h3[2].textContent = 'Language';
   const tools = { place: 'Place', move: 'Move', select: 'Select', erase: 'Erase' };
   for (const k in tools) document.querySelector(`[data-tool="${k}"]`).textContent = tools[k];
 }
@@ -263,12 +269,16 @@ document.getElementById('shot').onclick = () => {
 document.getElementById('save').onclick = () => {
   localStorage.setItem(KEY, world.save());
 };
-// Перемикач мови: зберігаємо будівлю і перезавантажуємо сторінку з іншою мовою
-document.getElementById('lang').textContent = EN ? 'UA' : 'EN';
-document.getElementById('lang').onclick = () => {
-  try { localStorage.setItem(KEY, world.save()); } catch (e) { /* без збереження */ }
-  location.search = EN ? '' : '?lang=en';
-};
+// Перемикач мови (панель справа): зберігаємо будівлю і перезавантажуємо з іншою мовою
+document.querySelectorAll('[data-lang]').forEach(b => {
+  const want = b.dataset.lang;
+  b.classList.toggle('on', want === (EN ? 'en' : 'uk'));
+  b.onclick = () => {
+    if (want === (EN ? 'en' : 'uk')) return;
+    try { localStorage.setItem(KEY, world.save()); } catch (e) { /* без збереження */ }
+    location.search = want === 'en' ? '?lang=en' : '';
+  };
+});
 
 // ----- Оновлення інтерфейсу -----
 function setEmissive(item, k) {
