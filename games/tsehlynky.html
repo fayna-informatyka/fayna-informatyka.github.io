@@ -145,12 +145,14 @@ window.addEventListener('pointerup', e => {
   if (d.type === 'click') {
     if (over && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= 6) handleClick(e.clientX, e.clientY);
   } else if (d.type === 'catalog') {
-    if (d.active && over) {
+    if (!d.active) {
+      // просте натискання на панелі: обрати деталь і перейти до "Ставити"
+      state.tool = 'place';
+    } else if (over) {
       const cell = world.cellAt(e.clientX, e.clientY);
       if (cell) {
         const a = world.anchorFor(d.id, d.rot, cell.point);
-        const it = world.place(d.id, a.cx, a.cz, d.rot, d.color);
-        if (it) state.selected = it;
+        world.place(d.id, a.cx, a.cz, d.rot, d.color);
       }
     }
   } else if (d.type === 'move' && d.active) {
@@ -194,9 +196,9 @@ function handleClick(x, y) {
       const cell = world.cellAt(x, y);
       if (cell) {
         const a = world.anchorFor(brush.id, brush.rot, cell.point);
-        const it = world.place(brush.id, a.cx, a.cz, brush.rot, brush.color);
-        if (it) state.selected = it;
+        world.place(brush.id, a.cx, a.cz, brush.rot, brush.color);
       }
+      state.selected = null;   // поставлена деталь не лишається активною
       break;
     }
   }

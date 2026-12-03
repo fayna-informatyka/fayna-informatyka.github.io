@@ -700,7 +700,7 @@ const CATALOG_CSS = `
 .bl-tab{border:0;border-radius:10px;padding:6px 8px;background:#e3f2fd;color:#0d47a1;font-size:13px;cursor:pointer}
 .bl-tab.on{background:#1e88e5;color:#fff}
 .bl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.bl-item{border:0;border-radius:12px;background:#f5faff;padding:4px;cursor:grab;touch-action:none}
+.bl-item{border:0;border-radius:12px;background:#f5faff;padding:4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .bl-item:hover{background:#e3f2fd}
 .bl-item img{width:100%;aspect-ratio:1;display:block;pointer-events:none}`;
 
@@ -741,6 +741,8 @@ export function mountCatalog(container, { onPointerDown } = {}) {
       const img = new Image();
       img.src = thumbnail(p.id);
       img.alt = p.name;
+      img.draggable = false;   // інакше браузер починає власне перетягування картинки
+      b.draggable = false;
       b.append(img);
       b.addEventListener('pointerdown', e => onPointerDown && onPointerDown(p.id, e));
       grid.append(b);
