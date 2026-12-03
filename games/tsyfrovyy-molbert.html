@@ -283,18 +283,19 @@ function stampAt(p){var s=S.stamp,z=S.ssize;D.save();D.globalAlpha=S.alpha;
  var put=function(q){if(s.e){D.font=z+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';D.textAlign="center";D.textBaseline="middle";D.fillText(s.e,q[0],q[1]+z*.04)}
   else{D.save();D.translate(q[0]-z/2,q[1]-z/2);D.scale(z/100,z/100);D.fillStyle=col();D.fill(P2D[s.sh]);D.restore()}};
  put(p);if(S.mirror)put(mx(p));D.restore()}
-cO.addEventListener("pointerdown",function(e){if(e.button>0)return;e.preventDefault();var p=pos(e),t=S.tool;closePops();
+/* лише один дотик: поки один палець малює, інші ігноруються */
+var act=null;
+cO.addEventListener("pointerdown",function(e){e.preventDefault();if(act!==null||e.button>0)return;act=e.pointerId;try{cO.setPointerCapture(e.pointerId)}catch(_){}var p=pos(e),t=S.tool;closePops();
  if(t==="picker"){pick(p);return}
  if(t==="text"){openText(p,e);return}
  if(t==="fill"){push();fill(p);if(S.mirror)fill(mx(p));return}
- try{cO.setPointerCapture(e.pointerId)}catch(_){}
  push();drag={a:p,l:p,t:t,last:performance.now(),len:0};
  if(t==="stamp"){if(!S.stamp){toast("Спочатку обери штамп ⭐");drag=null;return}stampAt(p);drag.sp=p;return}
  if(t==="line"||t==="shape"){cO.style.opacity=S.alpha;preview(p,p);return}
  if(t!=="eraser")cO.style.opacity=S.alpha;
  drag.w=S.size;stroke2(p,p,S.size);
  if(t==="spray"||t==="glitter")drag.iv=setInterval(function(){if(drag)stroke2(drag.l,drag.l,S.size)},40)});
-cO.addEventListener("pointermove",function(e){if(!drag)return;var p=pos(e),t=drag.t;
+cO.addEventListener("pointermove",function(e){if(!drag||e.pointerId!==act)return;var p=pos(e),t=drag.t;
  if(t==="stamp"){if(Math.hypot(p[0]-drag.sp[0],p[1]-drag.sp[1])>S.ssize*.85){stampAt(p);drag.sp=p}return}
  if(t==="line"||t==="shape"){drag.l=p;preview(drag.a,p);return}
  var d=Math.hypot(p[0]-drag.l[0],p[1]-drag.l[1]);if(d<1)return;drag.len+=d;if(S.rain)S.hue+=d*.6;
@@ -305,7 +306,8 @@ function end(){if(!drag)return;clearInterval(drag.iv);var t=drag.t,L=drag.len;
  if(t!=="eraser"&&t!=="stamp"&&L>=25){WK.n++;WK.len+=Math.min(L,1500)}
 if(t==="line"||t==="shape")preview(drag.a,drag.l);if(t!=="eraser"&&t!=="stamp")commitO();drag=null;dirty();
  if(Math.random()<.18)cheer()}
-cO.addEventListener("pointerup",end);cO.addEventListener("pointercancel",end);
+function up(e){if(e.pointerId!==act)return;act=null;end()}
+cO.addEventListener("pointerup",up);cO.addEventListener("pointercancel",up);cO.addEventListener("lostpointercapture",up);
 /* заливка */
 function hex2(c){var t=document.createElement("canvas").getContext("2d");t.fillStyle=c;t.fillRect(0,0,1,1);return t.getImageData(0,0,1,1).data}
 function fill(p){var x0=Math.floor(p[0]),y0=Math.floor(p[1]);if(x0<0||y0<0||x0>=W||y0>=H)return;
