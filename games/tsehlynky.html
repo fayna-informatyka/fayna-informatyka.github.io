@@ -67,9 +67,24 @@
 <div id="brand">Цеглинки</div>
 
 <script type="module">
-import { BrickWorld, mountCatalog, PALETTE, getPart } from './brick-library.js';
+import { BrickWorld, mountCatalog, PALETTE, getPart, setLanguage } from './brick-library.js';
 
-const KEY = 'tsehlynky-v1';
+const EN = new URLSearchParams(location.search).get('lang') === 'en';
+const KEY = EN ? 'bricks-en-v1' : 'tsehlynky-v1';
+setLanguage(EN ? 'en' : 'uk');
+if (EN) {
+  document.documentElement.lang = 'en';
+  document.title = 'Bricks — building for kids';
+  document.getElementById('brand').textContent = 'Bricks';
+  const h3 = document.querySelectorAll('#side h3');
+  h3[0].textContent = 'Colors';
+  h3[1].textContent = 'Tools';
+  const tools = { place: 'Place', move: 'Move', select: 'Select', erase: 'Erase' };
+  for (const k in tools) document.querySelector(`[data-tool="${k}"]`).textContent = tools[k];
+}
+const L = EN
+  ? { sel: 'Selected', part: 'Part', rot: ' (rotated)' }
+  : { sel: 'Вибрано', part: 'Деталь', rot: ' (повернута)' };
 const canvas = document.getElementById('scene');
 const world = new BrickWorld(canvas, { onChange: () => refreshUI() });
 const brush = { id: 'b2x4', rot: false, color: PALETTE[0] };
@@ -240,7 +255,7 @@ document.getElementById('home').onclick = () => world.home();
 document.getElementById('shot').onclick = () => {
   const a = document.createElement('a');
   a.href = world.screenshot();
-  a.download = 'moya-tsehlynka.png';
+  a.download = EN ? 'my-bricks.png' : 'moya-tsehlynka.png';
   a.click();
 };
 document.getElementById('save').onclick = () => {
@@ -267,8 +282,8 @@ function refreshUI() {
   document.getElementById('undo').disabled = !world.undoStack.length;
   document.getElementById('redo').disabled = !world.redoStack.length;
   document.getElementById('info').textContent = state.selected
-    ? `Вибрано: ${getPart(state.selected.id).name}`
-    : `Деталь: ${getPart(brush.id).name}${brush.rot ? ' (повернута)' : ''}`;
+    ? `${L.sel}: ${getPart(state.selected.id).name}`
+    : `${L.part}: ${getPart(brush.id).name}${brush.rot ? L.rot : ''}`;
 }
 
 try {

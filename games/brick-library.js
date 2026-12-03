@@ -612,6 +612,40 @@ export const PARTS = [
 
 const BY_ID = Object.fromEntries(PARTS.map(p => [p.id, p]));
 
+// ----- Мова інтерфейсу -----
+const EN_NAMES = {
+  b1x1: 'Brick 1×1', b1x2: 'Brick 1×2', b1x3: 'Brick 1×3', b1x4: 'Brick 1×4', b2x2: 'Brick 2×2',
+  b2x3: 'Brick 2×3', b2x4: 'Brick 2×4', b2x6: 'Brick 2×6', b2x8: 'Brick 2×8',
+  p1x2: 'Plate 1×2', p2x2: 'Plate 2×2', p2x4: 'Plate 2×4', p4x4: 'Plate 4×4',
+  tall1x2: 'Tall brick 1×2', tall2x2: 'Tall brick 2×2', corner: 'Corner brick', triangle: 'Triangle brick',
+  slope1x2: 'Slope 1×2', slope2x2: 'Slope 2×2', slope2x4: 'Slope 2×4', arch: 'Arch 4×1',
+  col1: 'Column 1×1', col2: 'Column 2×2', cyl2: 'Cylinder 2×2', cyl1: 'Cylinder 1×1',
+  half: 'Half-round 4×2', step: 'Step 2×4',
+  win21: 'Window 2×1', win31: 'Tall window', door: 'Door', chimney: 'Chimney', fence: 'Fence',
+  balcony: 'Balcony', stairs: 'Stairs', gable: 'Gable roof',
+  tree: 'Tree', bush: 'Bush', flower: 'Flower', grass: 'Grass', rock: 'Rock', palm: 'Palm tree', spruce: 'Spruce',
+  wheel: 'Wheel', car: 'Car', plane: 'Airplane', ship: 'Ship', rocket: 'Rocket',
+  star: 'Star', heart: 'Heart', sun: 'Sun', cloud: 'Cloud', cat: 'Cat', bunny: 'Bunny', figure: 'Figure',
+};
+const EN_CATS = {
+  base: 'Basic bricks', special: 'Special parts', build: 'Buildings', nature: 'Nature', transport: 'Vehicles', deco: 'Decor',
+};
+const UI_EN = { all: 'All', search: 'Search parts' };
+const UI_UK = { all: 'Усі', search: 'Пошук деталей' };
+
+export let LANG = 'uk';
+export function setLanguage(lang) {
+  LANG = lang === 'en' ? 'en' : 'uk';
+  for (const p of PARTS) {
+    if (p.ukName === undefined) p.ukName = p.name;
+    p.name = LANG === 'en' ? (EN_NAMES[p.id] || p.ukName) : p.ukName;
+  }
+  for (const c of CATEGORIES) {
+    if (c.ukName === undefined) c.ukName = c.name;
+    c.name = LANG === 'en' ? (EN_CATS[c.id] || c.ukName) : c.ukName;
+  }
+}
+
 export function getPart(id) {
   const p = BY_ID[id];
   if (!p) throw new Error(`Невідома деталь: ${id}`);
@@ -719,7 +753,8 @@ export function mountCatalog(container, { onPointerDown } = {}) {
   container.innerHTML = '';
   const search = document.createElement('input');
   search.type = 'search';
-  search.placeholder = 'Пошук деталей';
+  const UI = LANG === 'en' ? UI_EN : UI_UK;
+  search.placeholder = UI.search;
   search.className = 'bl-search';
   const tabs = document.createElement('div');
   tabs.className = 'bl-tabs';
@@ -728,7 +763,7 @@ export function mountCatalog(container, { onPointerDown } = {}) {
   container.append(search, tabs, grid);
 
   let cat = 'all';
-  const list = [{ id: 'all', name: 'Усі' }, ...CATEGORIES];
+  const list = [{ id: 'all', name: UI.all }, ...CATEGORIES];
 
   const render = () => {
     tabs.querySelectorAll('.bl-tab').forEach(b => b.classList.toggle('on', b.dataset.id === cat));
