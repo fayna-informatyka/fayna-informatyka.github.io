@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #FF9F1C;outline-offse
 #cvO{touch-action:none;cursor:crosshair}
 #cheer{grid-area:cheer;display:flex;align-items:center;gap:4px;min-height:0}
 #cheer svg{width:48px;height:48px;flex:none;animation:bob 2.4s ease-in-out infinite}
-#cheerT{background:#FFF3B0;border:3px solid var(--ink);border-radius:14px;padding:5px 8px;font-weight:900;font-size:clamp(.78rem,1.2vw,1rem);transform:rotate(-4deg);box-shadow:0 3px 0 var(--ink);line-height:1.2}
+#cheerT{background:#FFF3B0;border:3px solid var(--ink);border-radius:14px;padding:5px 8px;font-weight:900;font-size:clamp(.78rem,1.2vw,1rem);transform:rotate(-4deg);box-shadow:0 3px 0 var(--ink);line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @keyframes bob{50%{transform:translateY(-5px) rotate(6deg)}}
 #pal{grid-area:pal;display:flex;flex-direction:column;justify-content:center;padding:4px 10px}
 #pal .lb{font-weight:900;font-size:1.05rem;display:flex;gap:6px;align-items:center}
@@ -113,7 +113,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #FF9F1C;outline-offse
 #txt{position:fixed;z-index:55;display:flex;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px;box-shadow:0 4px 0 var(--ink)}
 #txt input{border:2px solid #BFD9F2;border-radius:10px;padding:6px 8px;font-weight:800;font-size:1.1rem;width:min(60vw,260px)}
 #txt button{border:2px solid var(--ink);border-radius:10px;background:var(--mint);font-weight:900;min-width:44px}
-#toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:70;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 16px;font-weight:900;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:58;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 16px;font-weight:900;box-shadow:0 4px 0 var(--ink);pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* планшет у портреті і телефон */
 @media (max-width:860px),(max-height:520px) and (max-width:1100px){
@@ -137,14 +137,13 @@ button:focus-visible,input:focus-visible{outline:4px solid #FF9F1C;outline-offse
 <div id="app">
  <header id="head">
   <svg id="robot" viewBox="0 0 100 100" aria-hidden="true"><line x1="50" y1="6" x2="50" y2="18" stroke="#1F2A5C" stroke-width="4"/><circle cx="50" cy="6" r="5" fill="#FF6B8B" stroke="#1F2A5C" stroke-width="3"/><rect x="18" y="18" width="64" height="50" rx="20" fill="#fff" stroke="#1F2A5C" stroke-width="4"/><rect x="27" y="28" width="46" height="30" rx="13" fill="#1F2A5C"/><path d="M36 44q5-7 10 0M54 44q5-7 10 0" stroke="#5FE0FF" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M44 51q6 4 12 0" stroke="#5FE0FF" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="16" cy="43" r="6" fill="#4CB5F5" stroke="#1F2A5C" stroke-width="3"/><circle cx="84" cy="43" r="6" fill="#4CB5F5" stroke="#1F2A5C" stroke-width="3"/><rect x="30" y="70" width="40" height="24" rx="10" fill="#fff" stroke="#1F2A5C" stroke-width="4"/><line x1="72" y1="78" x2="94" y2="58" stroke="#8B5A2B" stroke-width="5" stroke-linecap="round"/><path d="M92 60l6-8 0 0-2 10z" fill="#FF6B8B" stroke="#1F2A5C" stroke-width="2"/></svg>
-  <div class="ttl"><div><h1>Цифровий <span>мольберт</span></h1><p>Малюй • Фантазуй • Твори!</p></div>
+  <div class="ttl">
    <div class="task" role="group" aria-label="Завдання"><button type="button" id="tP" aria-label="Попереднє завдання">‹</button><span>🎯 <span id="tT"></span></span><button type="button" id="tN" aria-label="Наступне завдання">›</button></div></div>
   <div id="stars" title="Зірки за готові малюнки"><span class="emo" aria-hidden="true">⭐</span><span id="sN">0</span><span class="sr">зірок</span></div>
  </header>
  <nav id="top" class="pn" aria-label="Дії з малюнком">
   <button class="tb y" id="bNew" type="button"><span class="emo" aria-hidden="true">📄</span><span class="lbl">Новий<br>малюнок</span></button>
-  <button class="tb g" id="bSave" type="button"><span class="emo" aria-hidden="true">💾</span><span class="lbl">Зберегти</span></button>
-  <button class="tb v" id="bOpen" type="button"><span class="emo" aria-hidden="true">📂</span><span class="lbl">Відкрити</span></button>
+  <button class="tb v" id="bOpen" type="button"><span class="emo" aria-hidden="true">📂</span><span class="lbl">Відкрити фото</span></button>
   <button class="tb r" id="bClr" type="button"><span class="emo" aria-hidden="true">🗑️</span><span class="lbl">Очистити</span></button>
   <span class="sep" aria-hidden="true"></span>
   <button class="tb ud" id="bUndo" type="button" title="Ctrl+Z"><span aria-hidden="true" style="font-size:1.4rem">↶</span><span class="lbl">Скасувати</span></button>
@@ -206,7 +205,7 @@ function ub(){$("bUndo").disabled=!UND.length;$("bRedo").disabled=!RED.length}
 $("bUndo").onclick=function(){if(!UND.length)return;RED.push(snap());restore(UND.pop());ub();dirty()};
 $("bRedo").onclick=function(){if(!RED.length)return;UND.push(snap());restore(RED.pop());ub();dirty()};
 /* автозбереження чернетки */
-var dT=0;function dirty(){clearTimeout(dT);dT=setTimeout(function(){try{ls("fi_mb_draft",JSON.stringify({d:cD.toDataURL("image/png"),bg:bg}))}catch(_){}},800)}
+var dT=0;function dirty(){clearTimeout(dT);dT=setTimeout(function(){try{ls("fi_mb_draft",JSON.stringify({d:cD.toDataURL("image/png"),bg:bg,wk:WK}))}catch(_){}},800)}
 /* ---------- інструменти ---------- */
 var IC={line:'<svg viewBox="0 0 30 30"><line x1="5" y1="25" x2="25" y2="5" stroke="#1F2A5C" stroke-width="4" stroke-linecap="round"/></svg>',
  shape:'<svg viewBox="0 0 30 30"><path d="M8 2l6 10H2z" fill="#FF9F1C"/><circle cx="8" cy="21" r="6" fill="#27C9A0"/><rect x="16" y="14" width="12" height="12" rx="2" fill="#E040FB"/></svg>',
@@ -289,7 +288,7 @@ cO.addEventListener("pointerdown",function(e){if(e.button>0)return;e.preventDefa
  if(t==="text"){openText(p,e);return}
  if(t==="fill"){push();fill(p);if(S.mirror)fill(mx(p));return}
  try{cO.setPointerCapture(e.pointerId)}catch(_){}
- push();drag={a:p,l:p,t:t,last:performance.now()};
+ push();drag={a:p,l:p,t:t,last:performance.now(),len:0};
  if(t==="stamp"){if(!S.stamp){toast("Спочатку обери штамп ⭐");drag=null;return}stampAt(p);drag.sp=p;return}
  if(t==="line"||t==="shape"){cO.style.opacity=S.alpha;preview(p,p);return}
  if(t!=="eraser")cO.style.opacity=S.alpha;
@@ -298,10 +297,13 @@ cO.addEventListener("pointerdown",function(e){if(e.button>0)return;e.preventDefa
 cO.addEventListener("pointermove",function(e){if(!drag)return;var p=pos(e),t=drag.t;
  if(t==="stamp"){if(Math.hypot(p[0]-drag.sp[0],p[1]-drag.sp[1])>S.ssize*.85){stampAt(p);drag.sp=p}return}
  if(t==="line"||t==="shape"){drag.l=p;preview(drag.a,p);return}
- var d=Math.hypot(p[0]-drag.l[0],p[1]-drag.l[1]);if(d<1)return;if(S.rain)S.hue+=d*.6;
+ var d=Math.hypot(p[0]-drag.l[0],p[1]-drag.l[1]);if(d<1)return;drag.len+=d;if(S.rain)S.hue+=d*.6;
  var w=S.size;if(t==="brush"){var now=performance.now(),v=d/Math.max(1,now-drag.last);drag.last=now;var tw=S.size*Math.max(.45,1.35-v*.45);drag.w=drag.w*.7+tw*.3;w=drag.w}
  stroke2(drag.l,p,w);drag.l=p});
-function end(){if(!drag)return;clearInterval(drag.iv);var t=drag.t;if(t==="line"||t==="shape")preview(drag.a,drag.l);if(t!=="eraser"&&t!=="stamp")commitO();drag=null;dirty();
+function end(){if(!drag)return;clearInterval(drag.iv);var t=drag.t,L=drag.len;
+ if(t==="line")L=Math.hypot(drag.l[0]-drag.a[0],drag.l[1]-drag.a[1]);if(t==="shape")L=2*(Math.abs(drag.l[0]-drag.a[0])+Math.abs(drag.l[1]-drag.a[1]));
+ if(t!=="eraser"&&t!=="stamp"&&L>=25){WK.n++;WK.len+=Math.min(L,1500)}
+if(t==="line"||t==="shape")preview(drag.a,drag.l);if(t!=="eraser"&&t!=="stamp")commitO();drag=null;dirty();
  if(Math.random()<.18)cheer()}
 cO.addEventListener("pointerup",end);cO.addEventListener("pointercancel",end);
 /* заливка */
@@ -324,31 +326,21 @@ function pick(p){var x=Math.floor(p[0]),y=Math.floor(p[1]),b=B.getImageData(x,y,
 /* текст */
 var tp=null;function openText(p,e){tp=p;var bx=$("txt");bx.hidden=false;var r=cO.getBoundingClientRect();
  bx.style.left=Math.max(6,Math.min(window.innerWidth-bx.offsetWidth-6,e.clientX-20))+"px";bx.style.top=Math.max(6,Math.min(window.innerHeight-60,e.clientY+14))+"px";$("txtI").value="";$("txtI").focus()}
-function putText(){var v=$("txtI").value.trim();$("txt").hidden=true;if(!v||!tp)return;push();var z=S.size*2+18;D.save();D.globalAlpha=S.alpha;D.fillStyle=col();D.font="900 "+z+'px "Trebuchet MS","Segoe UI",sans-serif';D.textBaseline="middle";D.fillText(v,tp[0],tp[1]);D.restore();dirty();tp=null}
+function putText(){var v=$("txtI").value.trim();$("txt").hidden=true;if(!v||!tp)return;push();var z=S.size*2+18;D.save();D.globalAlpha=S.alpha;D.fillStyle=col();D.font="900 "+z+'px "Trebuchet MS","Segoe UI",sans-serif';D.textBaseline="middle";D.fillText(v,tp[0],tp[1]);D.restore();WK.n++;WK.len+=60*v.length;dirty();tp=null}
 $("txtOk").onclick=putText;$("txtNo").onclick=function(){$("txt").hidden=true};$("txtI").onkeydown=function(e){if(e.key==="Enter")putText();if(e.key==="Escape")$("txt").hidden=true};
 /* ---------- кнопки зверху ---------- */
 function composite(){var t=document.createElement("canvas");t.width=W;t.height=H;var T=t.getContext("2d");T.drawImage(cB,0,0);T.drawImage(cD,0,0);return t}
-function inked(){var a=D.getImageData(0,0,W,H).data,n=0;for(var j=3;j<a.length;j+=16)if(a[j]>40)n++;return n}
-$("bNew").onclick=function(){push();D.clearRect(0,0,W,H);bg={c:"#FFFFFF",p:"none"};drawBg();toast("📄 Новий малюнок");cheer("Чистий аркуш — малюй! 🎨")};
-$("bClr").onclick=function(){push();D.clearRect(0,0,W,H);toast("🗑️ Очищено (можна скасувати ↶)")};
-function gal(){try{return JSON.parse(ls("fi_mb_gal")||"[]")||[]}catch(_){return[]}}
-function saveGal(){var g=gal(),u=composite().toDataURL("image/jpeg",.85),d=new Date();g.unshift({u:u,t:d.toLocaleDateString("uk-UA")+" "+d.toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"}),n:TASKS[ti]});
- while(g.length>12)g.pop();try{localStorage.setItem("fi_mb_gal",JSON.stringify(g));toast("🖼️ Збережено в галерею!")}catch(_){g.pop();try{localStorage.setItem("fi_mb_gal",JSON.stringify(g));toast("🖼️ Збережено (найстаріший малюнок прибрано)")}catch(__){toast("Не вдалося зберегти — галерея переповнена",2600)}}}
-function download(){var a=document.createElement("a");a.download="moi-malyunok.png";a.href=composite().toDataURL("image/png");document.body.appendChild(a);a.click();a.remove();toast("⬇️ Малюнок завантажено")}
+function inked(){var a=D.getImageData(0,0,W,H).data,n=0;for(var j=3;j<a.length;j+=16)if(a[j]>8)n++;return n}
+/* облік роботи: скільки ліній намальовано після останньої зірки */
+var WK={n:0,len:0,got:-1},NEED_N=5,NEED_LEN=900;
+function wkReset(){WK.n=0;WK.len=0}
+$("bNew").onclick=function(){push();D.clearRect(0,0,W,H);bg={c:"#FFFFFF",p:"none"};drawBg();wkReset();toast("📄 Новий малюнок");cheer("Чистий аркуш — малюй! 🎨")};
+$("bClr").onclick=function(){push();D.clearRect(0,0,W,H);wkReset();toast("🗑️ Очищено (можна скасувати ↶)")};
 function modal(html,init){var o=document.createElement("div");o.className="ov";o.innerHTML='<div class="md" role="dialog">'+html+'</div>';document.body.appendChild(o);
  o.addEventListener("click",function(e){if(e.target===o)o.remove()});o.close=function(){o.remove()};if(init)init(o);var f=o.querySelector("button");if(f)f.focus();return o}
-$("bSave").onclick=function(){if(inked()<50){toast("Полотно ще порожнє 🙂");return}
- modal('<h2>💾 Зберегти малюнок</h2><img class="prev" alt="Твій малюнок" src="'+composite().toDataURL("image/jpeg",.8)+'"><div class="row"><button class="big g" id="sG" type="button">🖼️ У мою галерею</button><button class="big" id="sD" type="button">⬇️ На пристрій (PNG)</button><button class="big w" id="sX" type="button">Закрити</button></div><p style="font-size:.9rem;color:#5B6490">Галерея зберігається на цьому пристрої (до 12 малюнків).</p>',
- function(o){o.querySelector("#sG").onclick=function(){saveGal();o.close()};o.querySelector("#sD").onclick=function(){download();o.close()};o.querySelector("#sX").onclick=o.close})};
 function loadImg(src,fit){var im=new Image();im.onload=function(){push();D.clearRect(0,0,W,H);bg={c:"#FFFFFF",p:"none"};drawBg();
  var k=fit?Math.min(W/im.width,H/im.height):1,w=im.width*k,h=im.height*k;D.drawImage(im,(W-w)/2,(H-h)/2,w,h);dirty();toast("📂 Відкрито")};im.src=src}
-function openDlg(){var g=gal();modal('<h2>📂 Відкрити малюнок</h2><p>'+(g.length?"Мої малюнки на цьому пристрої:":"У галереї ще немає малюнків. Натисни «Зберегти» → «У мою галерею».")+'</p><div id="gal">'+
- g.map(function(it,i){return'<div style="position:relative"><button class="gi" type="button" data-i="'+i+'" style="width:100%"><img alt="'+it.n.replace(/"/g,"")+'" src="'+it.u+'"><small>'+it.t+'</small></button><button class="gx" type="button" data-x="'+i+'" aria-label="Видалити малюнок">✖</button></div>'}).join("")+
- '</div><div class="row"><button class="big" id="oF" type="button">📁 Файл з пристрою</button><button class="big w" id="oX" type="button">Закрити</button></div>',
- function(o){[].forEach.call(o.querySelectorAll("[data-i]"),function(b){b.onclick=function(){loadImg(g[+b.dataset.i].u,true);o.close()}});
-  [].forEach.call(o.querySelectorAll("[data-x]"),function(b){b.onclick=function(){if(b.dataset.ok){g.splice(+b.dataset.x,1);try{localStorage.setItem("fi_mb_gal",JSON.stringify(g))}catch(_){}o.close();openDlg()}else{b.dataset.ok=1;b.textContent="?";b.style.background="#FF6B8B";b.setAttribute("aria-label","Натисни ще раз, щоб видалити");toast("Натисни ✖ ще раз, щоб видалити")}}});
-  o.querySelector("#oF").onclick=function(){o.close();$("fileI").click()};o.querySelector("#oX").onclick=o.close})}
-$("bOpen").onclick=openDlg;
+$("bOpen").onclick=function(){$("fileI").click()};
 $("fileI").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){loadImg(r.result,true)};r.readAsDataURL(f);this.value=""};
 /* ---------- Фон і Ефекти ---------- */
 var pop=null;function closePops(){if(pop){pop.remove();pop=null}}
@@ -364,11 +356,20 @@ $("bFx").onclick=function(){if(pop&&pop.id==="pFx"){closePops();return}popAt($("
   p.querySelector("#fS").onclick=function(){setTool("spray");closePops()};p.querySelector("#fG").onclick=function(){setTool("glitter");closePops()}})};
 function fxUI(){var n=(S.rain?"🌈":"")+(S.mirror?"🪞":"");$("bFx").innerHTML='<span class="emo" aria-hidden="true">'+(n||"✨")+'</span>Ефекти'+(n?" ✓":"")}
 /* ---------- Готово ---------- */
-$("done").onclick=function(){if(inked()<300){cheer("Спочатку намалюй щось, а потім тисни «Готово»! ✏️");toast("✏️ Спочатку намалюй малюнок");return}
- stars++;ls("fi_mb_stars",stars);$("sN").textContent=stars;
- modal('<h2>🌟 Чудовий малюнок!</h2><p>Завдання: «'+TASKS[ti]+'»</p><img class="prev" alt="Твій малюнок" src="'+composite().toDataURL("image/jpeg",.8)+'"><p style="font-size:1.4rem">+1 ⭐ · усього зірок: '+stars+'</p><div class="row"><button class="big g" id="dS" type="button">🖼️ Зберегти в галерею</button><button class="big" id="dN" type="button">➡️ Наступне завдання</button><button class="big w" id="dC" type="button">🎨 Малювати далі</button></div>',
- function(o){o.querySelector("#dS").onclick=function(){saveGal();this.disabled=true;this.textContent="✔ Збережено"};
-  o.querySelector("#dN").onclick=function(){push();D.clearRect(0,0,W,H);bg={c:"#FFFFFF",p:"none"};drawBg();ti=(ti+1)%TASKS.length;showTask();dirty();o.close();cheer("Нове завдання — уперед! 🚀")};o.querySelector("#dC").onclick=o.close});
+function nextTask(o){push();D.clearRect(0,0,W,H);bg={c:"#FFFFFF",p:"none"};drawBg();wkReset();ti=(ti+1)%TASKS.length;showTask();dirty();if(o)o.close();cheer("Нове завдання — уперед! 🚀")}
+function bar(v,n){var k=Math.min(1,v/n);return'<div style="height:18px;border:3px solid #1F2A5C;border-radius:999px;background:#fff;overflow:hidden;margin:6px auto;max-width:360px"><div style="height:100%;width:'+Math.round(k*100)+'%;background:linear-gradient(90deg,#FFC93C,#5FE07A)"></div></div>'}
+$("done").onclick=function(){closePops();var cov=inked()/(W*H/16);
+ if(WK.got===ti){modal('<h2>⭐ Зірку вже отримано!</h2><p>За завдання «'+TASKS[ti]+'» ти вже маєш зірку.</p><p>Переходь до наступного завдання, щоб заробити ще одну!</p><div class="row"><button class="big" id="dN" type="button">➡️ Наступне завдання</button><button class="big w" id="dC" type="button">🎨 Малювати далі</button></div>',
+  function(o){o.querySelector("#dN").onclick=function(){nextTask(o)};o.querySelector("#dC").onclick=o.close});return}
+ if(cov<.012){cheer("Спочатку намалюй! ✏️");toast("✏️ Полотно ще майже порожнє");return}
+ if(WK.n<NEED_N||WK.len<NEED_LEN){var ln=Math.min(WK.n,NEED_N);
+  modal('<h2>✏️ Малюнок ще не готовий</h2><p>Завдання: «'+TASKS[ti]+'»</p><p>Додай більше деталей олівцем, фломастером, пензликом, лініями чи фігурами.</p><p style="font-size:.95rem;color:#5B6490">Штампи й заливка прикрашають малюнок, але малювати треба самому 🙂</p>'+
+   '<p>Ліній намальовано: <b>'+ln+' з '+NEED_N+'</b></p>'+bar(Math.min(WK.n/NEED_N,WK.len/NEED_LEN),1)+'<div class="row"><button class="big" id="dC" type="button">🎨 Малювати далі</button></div>',function(o){o.querySelector("#dC").onclick=o.close});
+  cheer("Ще трішки! 🎨");return}
+ stars++;ls("fi_mb_stars",stars);WK.got=ti;wkReset();dirty();$("sN").textContent=stars;
+ modal('<h2>🌟 Чудовий малюнок!</h2><p>Завдання: «'+TASKS[ti]+'»</p><img class="prev" alt="Твій малюнок" src="'+composite().toDataURL("image/jpeg",.8)+'"><p style="font-size:1.4rem">+1 ⭐ · усього зірок: '+stars+'</p><div class="row"><button class="big" id="dN" type="button">➡️ Наступне завдання</button><button class="big w" id="dC" type="button">🎨 Малювати далі</button></div>',
+ function(o){
+  o.querySelector("#dN").onclick=function(){nextTask(o)};o.querySelector("#dC").onclick=o.close});
  cheer("Ура! Ще одна зірка! ⭐")};
 /* ---------- клавіші ---------- */
 document.addEventListener("keydown",function(e){if(e.target.tagName==="INPUT")return;var k=e.key.toLowerCase();
@@ -382,8 +383,8 @@ function fit(){var st=$("stage"),bd=$("board"),mob=window.matchMedia("(max-width
 window.addEventListener("resize",fit);if(window.ResizeObserver)new ResizeObserver(fit).observe($("stage"));
 /* ---------- старт ---------- */
 drawBg();stampsUI();setTool("pencil");setColor(S.color);ub();fit();
-try{var dr=JSON.parse(ls("fi_mb_draft")||"null");if(dr&&dr.d){bg=dr.bg||bg;drawBg();var im=new Image();im.onload=function(){D.drawImage(im,0,0)};im.src=dr.d}}catch(_){}
-window.MB={S:S,setTool:setTool,setColor:setColor,inked:inked,fill:fill,bg:function(){return bg},und:function(){return[UND.length,RED.length]}};
+try{var dr=JSON.parse(ls("fi_mb_draft")||"null");if(dr&&dr.d){bg=dr.bg||bg;if(dr.wk)WK=dr.wk;drawBg();var im=new Image();im.onload=function(){D.drawImage(im,0,0)};im.src=dr.d}}catch(_){}
+window.MB={wk:function(){return WK},S:S,setTool:setTool,setColor:setColor,inked:inked,fill:fill,bg:function(){return bg},und:function(){return[UND.length,RED.length]}};
 })();
 </script>
 </body>
