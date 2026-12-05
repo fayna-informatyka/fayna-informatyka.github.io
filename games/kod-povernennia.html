@@ -129,6 +129,8 @@ body.dragging-cmd,body.dragging-cmd *{cursor:grabbing!important}
 .dfn .mini{display:flex;gap:3px}.dfn .mini i{width:18px;height:18px;border-radius:5px;background:var(--c);display:grid;place-items:center;color:#0b1020;font-style:normal}.dfn .mini svg{width:12px;height:12px}.dfn .mini .fn{font-size:8px}
 .dpal{display:none;gap:6px}
 .dacts{display:flex;gap:6px;flex-wrap:wrap}.dacts button{flex:1 1 auto;height:38px;font-size:12.5px;padding:0 10px}
+.dacts .dtest{border-color:rgba(98,227,255,.5);color:var(--neon,#62e3ff)}
+.news{display:flex;flex-direction:column;gap:12px;max-height:55vh;overflow:auto;text-align:left}.newsitem b{color:var(--neon,#62e3ff);font-size:13px}.newsitem ul{margin:4px 0 0;padding-left:18px}.newsitem li{margin:3px 0;line-height:1.4}
 .dacts .mk{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:color-mix(in srgb,var(--c) 50%,transparent);color:var(--c)}
 .draftbtn{padding:0 11px}.draftbtn svg{width:18px;height:18px}
 @media (min-width:900px) and (min-aspect-ratio:1/1) and (min-height:561px){
@@ -345,7 +347,7 @@ h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 22px rgba(98,227,255,.
       <div class="stages" id="stageTabs"></div>
       <div class="stageinfo" id="stageInfo"></div>
       <div class="levels" id="levelGrid"></div>
-      <div class="menu-foot"><span id="who"></span><span class="links"><button class="linkbtn" id="btnWho" data-i18n="switchPlayer">Змінити гравця</button><button class="linkbtn" id="btnCode" data-i18n="myCode">Мій код</button></span></div>
+      <div class="menu-foot"><span id="who"></span><span class="links"><button class="linkbtn" id="btnNews" data-i18n="newsBtn">Що нового</button><button class="linkbtn" id="btnWho" data-i18n="switchPlayer">Змінити гравця</button><button class="linkbtn" id="btnCode" data-i18n="myCode">Мій код</button></span></div>
     </div>
   </div>
   <div id="modal" hidden><div class="card" id="card"></div></div>
@@ -840,7 +842,7 @@ const I18N = {
     fnFound: (f, k) => `трапляється в чернетці ${k} ${k === 1 ? 'раз' : k < 5 ? 'рази' : 'разів'}`,
     draftTooLong: (n, m) => `У чернетці ${n} команд, а в ОСН лише ${m} місць. Знайди повтори й зроби функцію!`,
     fnTooLong: (f, n, m) => `У групі ${n} команд, а в ${f} лише ${m} місць. Виділи меншу групу.`,
-    fnSelf: f => `${f} не може містити саму себе.`, toMainDone: 'Чернетку перенесено в ОСН. Тепер натисни «Запуск»!', renameH: 'Потрібен новий нікнейм', renameP: 'Цей нікнейм не підходить для гри. Вигадай новий або натисни 🎲 — прогрес залишиться твоїм.', save: 'Зберегти',
+    fnSelf: f => `${f} не може містити саму себе.`, toMainDone: 'Чернетку перенесено в ОСН. Тепер натисни «Запуск»!', draftTest: '▶ Перевірити', draftTestH: 'Чернетка працює!', draftTestEyebrow: 'Перевірка чернетки · не зараховується', draftTestP: 'Космонавт пройшов маршрут із чернетки й зібрав усі деталі. Це лише перевірка: щоб рівень зарахувався, перенеси програму в ОСН (з функціями, щоб вона вмістилася) і натисни «Запуск».', draftTestFailEyebrow: t => `Перевірка чернетки · такт ${t}`, draftTestOk: 'Зрозуміло', newsBtn: 'Що нового', newsH: 'Що нового в грі', newsClose: 'Зрозуміло', renameH: 'Потрібен новий нікнейм', renameP: 'Цей нікнейм не підходить для гри. Вигадай новий або натисни 🎲 — прогрес залишиться твоїм.', save: 'Зберегти',
     boardBtn: 'Дошка лідерів', boardH: 'Дошка лідерів', boardSoon: 'Дошка лідерів скоро запрацює. Проходь рівні — твої деталі й зірки вже рахуються!', boardLoading: 'Завантажуємо дошку…',
     boardGoal: (x, g) => `Разом усі пілоти зібрали деталей: <b>${x}</b> · спільна мета: ${g}`, boardCount: (n, a) => `Пілотів на дошці: ${n} · грали цього тижня: ${a}`,
     boardNick: 'Нікнейм', boardLevels: 'Пройдено рівнів', boardStarsCol: 'Зірок', boardEmpty: 'Поки порожньо — стань першим!',
@@ -889,7 +891,7 @@ const I18N = {
     fnFound: (f, k) => `appears in the draft ${k} ${k === 1 ? 'time' : 'times'}`,
     draftTooLong: (n, m) => `The draft has ${n} commands but MAIN has only ${m} slots. Find repeats and make a function!`,
     fnTooLong: (f, n, m) => `The group has ${n} commands but ${f} has only ${m} slots. Select a smaller group.`,
-    fnSelf: f => `${f} can’t contain itself.`, toMainDone: 'The draft is now in MAIN. Press “Run”!', renameH: 'Pick a new nickname', renameP: 'This nickname isn’t allowed in the game. Make up a new one or tap 🎲 — your progress stays with you.', save: 'Save',
+    fnSelf: f => `${f} can’t contain itself.`, toMainDone: 'The draft is now in MAIN. Press “Run”!', draftTest: '▶ Test', draftTestH: 'The draft works!', draftTestEyebrow: 'Draft test · not counted', draftTestP: 'The astronaut followed the route from the draft and collected every part. This is only a test: to complete the level, move the program to MAIN (with functions so it fits) and press “Run”.', draftTestFailEyebrow: t => `Draft test · tick ${t}`, draftTestOk: 'Got it', newsBtn: 'What’s new', newsH: 'What’s new in the game', newsClose: 'Got it', renameH: 'Pick a new nickname', renameP: 'This nickname isn’t allowed in the game. Make up a new one or tap 🎲 — your progress stays with you.', save: 'Save',
     boardBtn: 'Leaderboard', boardH: 'Leaderboard', boardSoon: 'The leaderboard is coming soon. Keep playing — your parts and stars already count!', boardLoading: 'Loading the board…',
     boardGoal: (x, g) => `Together all pilots have collected <b>${x}</b> parts · shared goal: ${g}`, boardCount: (n, a) => `Pilots on the board: ${n} · played this week: ${a}`,
     boardNick: 'Nickname', boardLevels: 'Levels completed', boardStarsCol: 'Stars', boardEmpty: 'Empty for now — be the first!',
@@ -2005,11 +2007,36 @@ const sumStars = d => Object.values(d).reduce((a, b) => a + b, 0);
 /* --- switching / creating players --- */
 function writeSave(id, sv) { memSaves[id] = sv; try { localStorage.setItem(saveKey(id), JSON.stringify(sv)); } catch (e) { } }
 function readSave(id) { const s = loadSave(saveKey(id)); return Object.keys(s.done).length || !memSaves[id] ? s : memSaves[id]; }
+
+/* ---------------- what's new: a short list of game updates, shown once to players who already play ---------------- */
+const NEWS_VER = '2026-12-05';
+const NEWS = [
+  { d: '05.12.2026', uk: ['У чернетці з’явилася кнопка <b>«▶ Перевірити»</b>: запусти маршрут прямо з чернетки й подивись, чи він правильний. Така перевірка не зараховується — щоб отримати зірки, перенеси програму в ОСН.', 'Вікно <b>«Що нового»</b>: тут будуть усі оновлення гри.'],
+    en: ['The draft now has a <b>“▶ Test”</b> button: run the route straight from the draft to check it. A test is not counted — move the program to MAIN to earn stars.', 'This <b>“What’s new”</b> window lists every game update.'] },
+  { d: '17.11.2026', uk: ['<b>Чернетка</b> (з рівня 21): склади весь маршрут без обмежень, знайди повтори й перетвори їх на функції F1 і F2.'],
+    en: ['<b>Draft</b> (from level 21): write the whole route without limits, find repeats and turn them into functions F1 and F2.'] },
+  { d: '14.11.2026', uk: ['Команди можна <b>перетягувати</b> мишкою або пальцем.', 'Прогрес зберігається в таблиці вчителя — продовжуй на будь-якому комп’ютері за своїм нікнеймом.', '<b>Дошка лідерів</b>: пройдені рівні та зірки.', 'Можна грати <b>без нікнейма</b> (тоді прогрес не зберігається).'],
+    en: ['Commands can be <b>dragged</b> with the mouse or a finger.', 'Progress is saved in the teacher’s table — continue on any computer with your nickname.', '<b>Leaderboard</b>: levels passed and stars.', 'You can play <b>without a nickname</b> (progress is not saved then).'] },
+  { d: '09.11.2026', uk: ['Звукові ефекти й кнопка, щоб вимкнути звук.'], en: ['Sound effects and a button to mute them.'] },
+];
+const newsKey = () => 'kp-news:' + (profiles.cur || 'guest');
+function newsModal() {
+  const L = LANG === 'en' ? 'en' : 'uk';
+  modal(`<h2>${t('newsH')}</h2><div class="news">${NEWS.map(n => `<div class="newsitem"><b>${n.d}</b><ul>${n[L].map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`, [{ label: t('newsClose'), primary: true }]);
+  try { localStorage.setItem(newsKey(), NEWS_VER); } catch (e) { }
+}
+// shown once after logging in, only to players who already have progress (a brand-new player has nothing to compare with)
+function maybeNews() {
+  let seen = null; try { seen = localStorage.getItem(newsKey()); } catch (e) { return; }
+  if (seen === NEWS_VER) return;
+  if (!Object.keys(save.done || {}).length) { try { localStorage.setItem(newsKey(), NEWS_VER); } catch (e) { } return; }
+  setTimeout(() => { if ($('modal').hidden) newsModal(); }, 700);
+}
 function usePlayer(id) {
   guest = false;
   profiles.cur = id; persistProfiles(); save = readSave(id);
   resetRocket(); level = null; showMenu(); renderWho();
-  if (nickProblem(curProfile().nick)) renameModal(); else cloudSave(true);
+  if (nickProblem(curProfile().nick)) renameModal(); else { cloudSave(true); maybeNews(); }
 }
 // nicknames saved before the filter existed (or by an older version) must be replaced before playing on
 function renameModal(err = '') {
@@ -3098,13 +3125,22 @@ async function failAnim(res) {
     await tween(.8, k => { A.root.scale.setScalar(1 + Math.sin(k * 20) * .05 * (1 - k)); });
   } else await wait(.2);
 }
-async function run() {
+// The draft can be played too, to check that the route is right. A draft run never counts as a solution.
+let testRun = false;
+function runDraft() {
   if (running) { stopRun(); return; }
-  if (!program.main.length) { toast(t('emptyProg')); return; }
+  if (!program.draft.length) return;
+  setDraftSheet(false); run('draft');
+}
+async function run(src = 'main') {
+  if (running) { stopRun(); return; }
+  if (typeof src !== 'string') src = 'main';
+  if (!program[src].length) { toast(t('emptyProg')); return; }
+  testRun = src === 'draft';
   toast(null); resetBoard();
   SFX.play('run'); running = true; const id = ++runId; renderPalette(); updateChevron({ x: 0, z: 0, h: 0, dir: 0 });
   const st = newRun(level); let steps = 0;
-  for (const it of expand('main')) {
+  for (const it of expand(src)) {
     if (id !== runId) return;
     markExec(it.row, it.idx);
     if (it.call) { await wait(.12 / speed); continue; }
@@ -3127,9 +3163,15 @@ function collect(k) {
   const y0 = pk.item.position.y;
   tween(.6, q => { pk.item.position.y = y0 + q * 1.2; pk.item.scale.setScalar(1 - q * .9); pk.halo.material.opacity = .35 * (1 - q); }, ease.out).then(() => { pk.g.visible = false; });
 }
-function stopRun() { SFX.play('stop'); runId++; running = false; clearTweens(); markExec(null); resetBoard(); renderProgram(); }
+function stopRun() { SFX.play('stop'); runId++; running = false; testRun = false; clearTweens(); markExec(null); resetBoard(); renderProgram(); }
 function endRun(ok, msg) {
   running = false; markExec(null); renderPalette();
+  if (testRun) {   // a draft test: show how it went, but never count it
+    testRun = false; renderProgram();
+    if (ok) { SFX.play('success'); modal(`<p class="eyebrow">${t('draftTestEyebrow')}</p><h2>${t('draftTestH')}</h2><p>${t('draftTestP')}</p>`, [{ label: t('draftTestOk'), primary: true, fn: () => { resetBoard(); renderProgram(); } }]); }
+    else { SFX.play('fail'); modal(`<p class="eyebrow" style="color:var(--danger)">${t('draftTestFailEyebrow', tick)}</p><h2>${t('tryAgain')}</h2><p>${msg}</p>`, [{ label: t('backToProgram'), primary: true, fn: () => { resetBoard(); renderProgram(); } }]); }
+    return;
+  }
   if (!ok) {
     SFX.play('fail');
     modal(`<p class="eyebrow" style="color:var(--danger)">${t('failEyebrow', tick)}</p><h2>${t('tryAgain')}</h2><p>${msg}</p>`, [{ label: t('backToProgram'), primary: true, fn: () => { resetBoard(); renderProgram(); } }]);
@@ -3323,6 +3365,7 @@ function renderDraft() {
   } else {
     if (d.length >= 2) btn(t('draftSelect'), () => { draftSelecting = true; draftSel = null; activeRow = 'draft'; SFX.play('select'); renderProgram(); });
     for (const f of fnRows()) if (program[f].length >= 2 && found[f] > 0) btn(t('collapse', f), () => collapseDraft(f), 'ghost mk', `--c:${CMD[f].c}`);
+    if (d.length) btn(t('draftTest'), runDraft, 'ghost dtest');
     if (d.length) btn(t('toMain'), draftToMain, 'primary');
   }
 }
@@ -3413,6 +3456,7 @@ $('btnMenu').onclick = showMenu;
 $('btnRun').onclick = run;
 $('btnClear').onclick = () => { if (running) return; if (program[activeRow].length) SFX.play('clear'); program[activeRow] = []; if (activeRow === 'draft') draftSel = null; saveDraft(); renderProgram(); };
 $('btnSpeed').onclick = () => { SFX.play('ui'); speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('btnSpeed').textContent = '×' + speed; };
+$('btnNews').onclick = () => { SFX.play('ui'); newsModal(); };
 $('btnWho').onclick = () => { SFX.play('ui'); logout(); };
 $('btnBoard').onclick = () => { SFX.play('ui'); boardModal(); };
 $('btnCode').onclick = () => { SFX.play('ui'); codeModal(); };
