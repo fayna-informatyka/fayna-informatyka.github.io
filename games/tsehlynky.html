@@ -139,7 +139,7 @@ const DICT = { en: {
   tooHigh: 'Too high — cannot place here', cleared: 'Cleared (Undo brings it back)',
   hPlaceT: 'Tap the field to move the part there. Tap the part again or press ✔ to place it.',
   hPlaceM: 'Move over the field and click to place. R — rotate, Esc — hide.',
-  hNoHold: 'Choose a part on the left — it appears on the field.',
+  hNoHold: 'Choose a part on the left — it appears on the field. Each part is placed once.',
   hMove: 'Drag a part to move it. ⟳ rotates while you hold it.', hSelect: 'Tap a part to rotate, duplicate or delete it.',
   hErase: 'Tap a part to remove it.', hCam: 'One finger — turn the view, two fingers — zoom.',
   sel: 'Selected', title: 'Bricks — building for kids', brand: 'Bricks',
@@ -150,7 +150,7 @@ const DICT = { en: {
   tooHigh: 'Зависоко — сюди не можна', cleared: 'Очищено (↶ Назад поверне)',
   hPlaceT: 'Торкнись поля — деталь переміститься туди. Торкнись деталі ще раз або натисни ✔ — вона стане на місце.',
   hPlaceM: 'Наведи на поле й клацни — деталь стане. R — повернути, Esc — сховати.',
-  hNoHold: 'Обери деталь ліворуч — вона з’явиться на полі.',
+  hNoHold: 'Обери деталь ліворуч — вона з’явиться на полі. Кожну деталь ставимо один раз.',
   hMove: 'Перетягни деталь, щоб пересунути. ⟳ повертає, поки тримаєш.', hSelect: 'Торкнись деталі, щоб повернути, дублювати або видалити.',
   hErase: 'Торкнись деталі, щоб прибрати її.', hCam: 'Один палець — крутити вид, два пальці — наближати.',
   sel: 'Вибрано', title: 'Цеглинки — конструктор для дітей', brand: 'Цеглинки',
@@ -249,6 +249,7 @@ function placeHold() {
   clampHold();
   const it = world.place(brush.id, state.hold.cx, state.hold.cz, brush.rot, brush.color);
   if (!it) toast(T.tooHigh);
+  else state.holdOn = false;   // деталь ставиться один раз; для наступної — знову обери в каталозі
   refreshUI();
 }
 function setHoldAt(x, y) {
@@ -386,12 +387,12 @@ function handleTap(x, y, pt) {
       state.selected = item;
       break;
     case 'place': {
+      if (!state.holdOn) break;   // нічого не тримаємо — дотик лише крутить вид
       const was = state.hold ? { ...state.hold } : null;
       if (!setHoldAt(x, y)) break;
-      if (pt === 'mouse') { state.holdOn = true; placeHold(); break; }
-      // дотик: перший раз — показати/перемістити деталь, повторно в те саме місце — поставити
-      if (state.holdOn && was && was.cx === state.hold.cx && was.cz === state.hold.cz) placeHold();
-      state.holdOn = true;
+      if (pt === 'mouse') { placeHold(); break; }
+      // дотик: перший раз — перемістити деталь, повторно в те саме місце — поставити
+      if (was && was.cx === state.hold.cx && was.cz === state.hold.cz) placeHold();
       break;
     }
   }
@@ -403,7 +404,7 @@ function rotateCurrent() {
   const d = state.drag;
   if (d && d.active && (d.type === 'catalog' || d.type === 'move')) { d.rot = (d.rot + 1) % 4; updateDragGhost(); return; }
   if (state.selected && world.items.includes(state.selected)) state.selected = world.rotate(state.selected);
-  else if (state.tool === 'place') { state.holdOn = true; rotateHold(); }
+  else if (holding()) rotateHold();
   refreshUI();
 }
 function duplicate() {
