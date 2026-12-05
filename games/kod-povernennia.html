@@ -133,6 +133,9 @@ body.dragging-cmd,body.dragging-cmd *{cursor:grabbing!important}
 .dpal{display:none;gap:6px}
 .dacts{display:flex;gap:6px;flex-wrap:wrap}.dacts button{flex:1 1 auto;height:38px;font-size:12.5px;padding:0 10px}
 .dacts .dtest{border-color:rgba(98,227,255,.5);color:var(--neon,#62e3ff)}
+#card.popin{animation:popin .45s cubic-bezier(.2,1.4,.4,1)}@keyframes popin{0%{opacity:0;transform:translateY(24px) scale(.92)}100%{opacity:1;transform:none}}
+.newsbadge{display:inline-block;margin-bottom:6px;padding:3px 10px;border-radius:999px;background:rgba(98,227,255,.16);color:var(--neon,#62e3ff);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.newsitem.latest{padding:10px 12px;border-radius:12px;background:rgba(98,227,255,.08);border:1px solid rgba(98,227,255,.3)}
 .news{display:flex;flex-direction:column;gap:12px;max-height:55vh;overflow:auto;text-align:left}.newsitem b{color:var(--neon,#62e3ff);font-size:13px}.newsitem ul{margin:4px 0 0;padding-left:18px}.newsitem li{margin:3px 0;line-height:1.4}
 .dacts .mk{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:color-mix(in srgb,var(--c) 50%,transparent);color:var(--c)}
 .draftbtn{padding:0 11px}.draftbtn svg{width:18px;height:18px}
@@ -2022,24 +2025,19 @@ const NEWS = [
     en: ['Commands can be <b>dragged</b> with the mouse or a finger.', 'Progress is saved in the teacher’s table — continue on any computer with your nickname.', '<b>Leaderboard</b>: levels passed and stars.', 'You can play <b>without a nickname</b> (progress is not saved then).'] },
   { d: '09.11.2026', uk: ['Звукові ефекти й кнопка, щоб вимкнути звук.'], en: ['Sound effects and a button to mute them.'] },
 ];
-const newsKey = () => 'kp-news:' + (profiles.cur || 'guest');
-function newsModal() {
+const newsKey = () => 'kp-news-seen';
+function newsModal(then) {
   const L = LANG === 'en' ? 'en' : 'uk';
-  modal(`<h2>${t('newsH')}</h2><div class="news">${NEWS.map(n => `<div class="newsitem"><b>${n.d}</b><ul>${n[L].map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`, [{ label: t('newsClose'), primary: true }]);
+  modal(`<div class="newspop"><span class="newsbadge">${L === 'en' ? 'Update' : 'Оновлення'}</span><h2>${t('newsH')}</h2><div class="news">${NEWS.map((n, i) => `<div class="newsitem${i === 0 ? ' latest' : ''}"><b>${n.d}</b><ul>${n[L].map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div></div>`, [{ label: t('newsClose'), primary: true, fn: then }]);
+  const c = $('card'); c.classList.remove('popin'); void c.offsetWidth; c.classList.add('popin');
   try { localStorage.setItem(newsKey(), NEWS_VER); } catch (e) { }
 }
-// shown once after logging in, only to players who already have progress (a brand-new player has nothing to compare with)
-function maybeNews() {
-  let seen = null; try { seen = localStorage.getItem(newsKey()); } catch (e) { return; }
-  if (seen === NEWS_VER) return;
-  if (!Object.keys(save.done || {}).length) { try { localStorage.setItem(newsKey(), NEWS_VER); } catch (e) { } return; }
-  setTimeout(() => { if ($('modal').hidden) newsModal(); }, 700);
-}
+const newsUnseen = () => { try { return localStorage.getItem(newsKey()) !== NEWS_VER; } catch (e) { return false; } };
 function usePlayer(id) {
   guest = false;
   profiles.cur = id; persistProfiles(); save = readSave(id);
   resetRocket(); level = null; showMenu(); renderWho();
-  if (nickProblem(curProfile().nick)) renameModal(); else { cloudSave(true); maybeNews(); }
+  if (nickProblem(curProfile().nick)) renameModal(); else cloudSave(true);
 }
 // nicknames saved before the filter existed (or by an older version) must be replaced before playing on
 function renameModal(err = '') {
@@ -2236,8 +2234,8 @@ function profilesOnBoot() {
   renderWho();
   const m = /[#&]kp=([0-9A-Za-z-]+)/.exec(location.hash);
   if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } restoreModal('KP-' + m[1]); return; }
-  if (!curProfile()) whoModal();
-  else if (nickProblem(curProfile().nick)) renameModal();
+  const next = () => { if (!curProfile()) whoModal(); else if (nickProblem(curProfile().nick)) renameModal(); };
+  if (newsUnseen()) setTimeout(() => newsModal(next), 350); else next();   // a new version: “What's new” pops up first
 }
 try { const l = localStorage.getItem('moon-builder-lang'); if (l === 'en' || l === 'uk') LANG = l; } catch (e) { }
 function applyStatic() {
