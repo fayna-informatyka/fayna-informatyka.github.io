@@ -90,6 +90,9 @@ button:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
 .slot.exec{box-shadow:0 0 0 2px #fff,0 0 16px var(--c)}
 .slot .fn{font-family:var(--font-display);font-weight:700;font-size:12px}
 .cmd,.slot.filled{touch-action:none;-webkit-user-select:none;user-select:none}.slot.filled{cursor:grab}
+.slots>.slot{flex-shrink:0;transition:width .16s ease,margin-right .16s ease,opacity .16s ease}
+.slot.ph{border:2px dashed var(--neon,#62e3ff);background:rgba(98,227,255,.12);overflow:hidden}
+.slot.dragsrc{opacity:0;overflow:hidden;border-width:0}
 .dragghost{position:fixed;left:0;top:0;z-index:60;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--c);color:#0b1020;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 2px #fff;opacity:.95}
 .dragghost svg{width:22px;height:22px}.dragghost .fn{font-family:var(--font-display);font-weight:700;font-size:14px}
 body.dragging-cmd,body.dragging-cmd *{cursor:grabbing!important}
@@ -2009,10 +2012,10 @@ function writeSave(id, sv) { memSaves[id] = sv; try { localStorage.setItem(saveK
 function readSave(id) { const s = loadSave(saveKey(id)); return Object.keys(s.done).length || !memSaves[id] ? s : memSaves[id]; }
 
 /* ---------------- what's new: a short list of game updates, shown once to players who already play ---------------- */
-const NEWS_VER = '2026-12-05';
+const NEWS_VER = '2026-12-05b';
 const NEWS = [
-  { d: '05.12.2026', uk: ['У чернетці з’явилася кнопка <b>«▶ Перевірити»</b>: запусти маршрут прямо з чернетки й подивись, чи він правильний. Така перевірка не зараховується — щоб отримати зірки, перенеси програму в ОСН.', 'Вікно <b>«Що нового»</b>: тут будуть усі оновлення гри.'],
-    en: ['The draft now has a <b>“▶ Test”</b> button: run the route straight from the draft to check it. A test is not counted — move the program to MAIN to earn stars.', 'This <b>“What’s new”</b> window lists every game update.'] },
+  { d: '05.12.2026', uk: ['У чернетці з’явилася кнопка <b>«▶ Перевірити»</b>: запусти маршрут прямо з чернетки й подивись, чи він правильний. Така перевірка не зараховується — щоб отримати зірки, перенеси програму в ОСН.', 'Вікно <b>«Що нового»</b>: тут будуть усі оновлення гри.', 'Плавніше <b>перетягування</b>: коли несеш команду в програму, блоки розсуваються й показують, куди вона стане. Команди в програмі можна переставляти так само.'],
+    en: ['The draft now has a <b>“▶ Test”</b> button: run the route straight from the draft to check it. A test is not counted — move the program to MAIN to earn stars.', 'This <b>“What’s new”</b> window lists every game update.', 'Smoother <b>drag and drop</b>: as you carry a command into the program, the blocks slide apart to show where it will land. Commands in the program can be moved the same way.'] },
   { d: '17.11.2026', uk: ['<b>Чернетка</b> (з рівня 21): склади весь маршрут без обмежень, знайди повтори й перетвори їх на функції F1 і F2.'],
     en: ['<b>Draft</b> (from level 21): write the whole route without limits, find repeats and turn them into functions F1 and F2.'] },
   { d: '14.11.2026', uk: ['Команди можна <b>перетягувати</b> мишкою або пальцем.', 'Прогрес зберігається в таблиці вчителя — продовжуй на будь-якому комп’ютері за своїм нікнеймом.', '<b>Дошка лідерів</b>: пройдені рівні та зірки.', 'Можна грати <b>без нікнейма</b> (тоді прогрес не зберігається).'],
@@ -3004,38 +3007,61 @@ function rowFull(r) { SFX.play('full'); const row = document.querySelector(`.pro
    or drag a command already in the program to another place. A plain tap keeps working as before. ---- */
 let drag = null, dragJustEnded = false;
 const canPlace = (r, c) => !((r === 'F1' && c === 'F1') || (r === 'F2' && (c === 'F1' || c === 'F2')));
+// Drag and drop like a real puzzle: while a command hovers over a row, its neighbours slide apart and open a gap
+// right where it will land; a command taken out of a row leaves it at once and the others close up.
 function dropTarget(x, y) {
   const el = document.elementFromPoint(x, y), row = el && el.closest('.prow'); if (!row) return null;
-  const r = row.dataset.row, len = program[r].length, slot = el.closest('.slot');
-  let idx = len;
-  if (slot) { const i = [...slot.parentNode.children].indexOf(slot); if (i < len) { const b = slot.getBoundingClientRect(); idx = x < b.left + b.width / 2 ? i : i + 1; } }
+  const r = row.dataset.row; if (!program[r]) return null;
+  const items = [...row.querySelectorAll('.slots > .slot.filled:not(.dragsrc)')];
+  let idx = items.length;
+  for (let k = 0; k < items.length; k++) {
+    const b = items[k].getBoundingClientRect();
+    if (y < b.top - 4 || (y <= b.bottom + 4 && x < b.left + b.width / 2)) { idx = k; break; }
+  }
   return { r, idx, rowEl: row };
 }
-function markDrop(tg) {
-  document.querySelectorAll('.drop-before,.drop-after,.prow.drop').forEach(e => e.classList.remove('drop-before', 'drop-after', 'drop'));
+const slotGap = slots => parseFloat(getComputedStyle(slots).columnGap) || 5;
+function closeGap(d, instant) {
+  if (d.ph) { const ph = d.ph; d.ph = null; if (instant) ph.remove(); else { ph.style.width = '0px'; ph.style.marginRight = -d.gap + 'px'; setTimeout(() => ph.remove(), 180); } }
+  if (d.hid) { d.hid.style.width = d.hid.style.marginRight = d.hid.style.opacity = ''; d.hid = null; }
+}
+function setGap(tg) {
+  const d = drag, key = tg ? tg.r + ':' + tg.idx : '';
+  if (d.gapKey === key) return; d.gapKey = key;
+  document.querySelectorAll('.prow.drop').forEach(e => e.classList.remove('drop'));
+  closeGap(d, false);
   if (!tg) return;
   tg.rowEl.classList.add('drop');
-  const slots = tg.rowEl.querySelectorAll('.slot'), len = program[tg.r].length;
-  if (tg.idx < len) slots[tg.idx]?.classList.add('drop-before'); else if (len) slots[len - 1]?.classList.add('drop-after'); else slots[0]?.classList.add('drop-before');
+  const slots = tg.rowEl.querySelector('.slots'), items = [...slots.querySelectorAll(':scope > .slot.filled:not(.dragsrc)')];
+  const gap = slotGap(slots), w = ((items[0] || slots.querySelector('.slot')) || slots).getBoundingClientRect().width || 36;
+  const ph = document.createElement('div'); ph.className = 'slot ph'; ph.style.width = '0px'; ph.style.marginRight = -gap + 'px';
+  const empties = [...slots.querySelectorAll(':scope > .slot:not(.filled):not(.ph)')];
+  slots.insertBefore(ph, items[tg.idx] || empties[0] || null);
+  // the row keeps its size: one empty dashed place makes way for the gap (a move inside the row already freed one)
+  if (!(d.from && d.from.r === tg.r) && empties.length) { const e = empties[empties.length - 1]; e.style.width = '0px'; e.style.marginRight = -gap + 'px'; e.style.opacity = '0'; d.hid = e; }
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (d.ph === ph) { ph.style.width = w + 'px'; ph.style.marginRight = '0px'; } }));
+  d.ph = ph; d.gap = gap;
 }
 function dragStart(e, cmd, from) {
   if (running || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  drag = { cmd, from, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, src: e.currentTarget, tg: null };
+  drag = { cmd, from, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, src: e.currentTarget, tg: null, touch: e.pointerType !== 'mouse' };
 }
 function dragStop(drop) {
   const d = drag; drag = null; if (!d || !d.on) return;
-  d.ghost.remove(); markDrop(null); d.src.classList.remove('dragging'); document.body.classList.remove('dragging-cmd');
+  document.querySelectorAll('.prow.drop').forEach(e => e.classList.remove('drop')); document.body.classList.remove('dragging-cmd');
   dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 0);   // swallow the click that follows the drop
-  const tg = d.tg; if (!drop || !tg || running) return;
-  let idx = tg.idx;
-  if (d.from && d.from.r === tg.r) {                       // move inside one row
-    if (idx > d.from.i) idx--; if (idx === d.from.i) return;
-    program[tg.r].splice(d.from.i, 1);
-  } else {
-    if (program[tg.r].length >= LIM(tg.r)) return rowFull(tg.r);
-    if (d.from) program[d.from.r].splice(d.from.i, 1);     // move to another row
-  }
-  program[tg.r].splice(idx, 0, d.cmd); activeRow = tg.r; SFX.play('add', d.cmd); saveDraft(); renderProgram();
+  const tg = d.tg, ok = drop && tg && !running && ((d.from && d.from.r === tg.r) || program[tg.r].length < LIM(tg.r));
+  const finish = () => {
+    d.ghost.remove(); closeGap(d, true);
+    if (!ok) { if (drop && tg && !running) rowFull(tg.r); renderProgram(); return; }
+    if (d.from) program[d.from.r].splice(d.from.i, 1);   // the index already counts without the command being moved
+    program[tg.r].splice(tg.idx, 0, d.cmd); activeRow = tg.r; SFX.play('add', d.cmd); saveDraft(); renderProgram();
+  };
+  if (ok && d.ph) {   // the block glides into its gap, then the program is drawn again
+    const b = d.ph.getBoundingClientRect(), gw = d.ghost.offsetWidth || 44, sc = (b.width || 36) / gw;
+    d.ghost.style.transition = 'transform .14s ease-out'; d.ghost.style.transform = `translate(${b.left + b.width / 2 - gw / 2}px,${b.top + b.height / 2 - gw / 2}px) scale(${sc})`;
+    setTimeout(finish, 140);
+  } else finish();
 }
 window.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -3043,11 +3069,18 @@ window.addEventListener('pointermove', e => {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return;
     drag.on = true; SFX.play('select'); document.body.classList.add('dragging-cmd');
     const g = document.createElement('div'); g.className = 'dragghost'; g.style.setProperty('--c', CMD[drag.cmd].c); g.innerHTML = icon(drag.cmd);
-    document.body.appendChild(g); drag.ghost = g; if (drag.from) drag.src.classList.add('dragging');
+    document.body.appendChild(g); drag.ghost = g;
+    if (drag.from) {   // lift the block out of its row: the neighbours close up
+      const sl = drag.src.parentNode, gap = slotGap(sl);
+      drag.src.classList.add('dragsrc'); drag.src.style.width = '0px'; drag.src.style.marginRight = -gap + 'px';
+    }
   }
   e.preventDefault();
-  drag.ghost.style.transform = `translate(${e.clientX - 22}px,${e.clientY - 62}px)`;  // held above the finger so the drop marker stays visible
-  const tg = dropTarget(e.clientX, e.clientY); drag.tg = tg && canPlace(tg.r, drag.cmd) ? tg : null; markDrop(drag.tg);
+  // with a mouse the block sits under the cursor; with a finger it is held a little above so the gap stays visible
+  drag.ghost.style.transform = `translate(${e.clientX - 22}px,${e.clientY - (drag.touch ? 62 : 22)}px)`;
+  const tg = dropTarget(e.clientX, e.clientY);
+  drag.tg = tg && canPlace(tg.r, drag.cmd) && ((drag.from && drag.from.r === tg.r) || program[tg.r].length < LIM(tg.r)) ? tg : null;
+  setGap(drag.tg);
 }, { passive: false });
 window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) dragStop(true); });
 window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) dragStop(false); });
