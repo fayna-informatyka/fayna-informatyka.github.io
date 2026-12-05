@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Наведи лад у папках</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--mint:#27C9A0;--sky:#4CB5F5;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:#E8F1FF}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#3B5BDB;border-bottom:4px solid #2B44A8;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}.sp{flex:1}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.w{background:#fff}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+[hidden]{display:none!important}
+#field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 12px 80px;background:linear-gradient(#EAF2FF,#D6E6FF)}
+.task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 18px;font-weight:900;font-size:clamp(1.05rem,2.3vw,1.4rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:960px}
+.task small{display:block;font-size:.68em;font-weight:800;color:#5B6490;margin-top:3px}
+.win{width:100%;max-width:1000px;background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);overflow:hidden}
+.wbar{display:flex;align-items:center;gap:8px;background:linear-gradient(#5C7CFA,#3B5BDB);color:#fff;font-weight:900;padding:6px 12px;font-size:1.05rem}
+.wbar i{width:13px;height:13px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.25)}
+.wbar .t{flex:1}
+#files{display:flex;flex-wrap:wrap;gap:10px;padding:12px;min-height:150px;align-content:flex-start;background:repeating-linear-gradient(0deg,#fff 0 34px,#F7FAFF 34px 68px)}
+.file{width:118px;min-height:112px;border-radius:14px;border:3px solid transparent;background:#F2F6FF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-weight:800;font-size:.86rem;text-align:center;line-height:1.15;word-break:break-word}
+.file .ic{font-size:40px;line-height:1}
+.file .ext{display:inline-block;background:#1F2A5C;color:#fff;border-radius:6px;padding:0 5px;font-size:.8rem;margin-top:2px}
+.gpage{display:block;width:34px;height:42px;background:#fff;border:3px solid #1F2A5C;border-radius:4px 14px 4px 4px;margin:2px 0 4px;box-shadow:inset -8px 8px 0 -5px #C9D8F2}
+.file.sel{border-color:#FF9F1C;background:#FFF3D6}
+.file.drag{opacity:.35}
+.file.bad{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);opacity:.95;box-shadow:0 10px 24px rgba(0,0,0,.25);background:#fff;border-color:#FF9F1C}
+#dirs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%;max-width:1000px}
+.dir{position:relative;min-height:120px;border-radius:18px;border:3px solid var(--ink);background:#FFE8A3;box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;font-weight:900;font-size:1.05rem;text-align:center}
+.dir .ic{font-size:46px;line-height:1}
+.dir .cnt{position:absolute;top:-10px;right:-8px;min-width:34px;height:34px;border-radius:999px;background:var(--mint);color:#fff;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:1rem}
+.dir small{font-size:.78rem;color:#5B6490;font-weight:800}
+.dir.hot{background:#C9F2DF;transform:scale(1.04)}
+.dir.trash{background:#E9ECEF}
+.dir.ok{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.1)}}
+.dir.bad{background:#FFD3DC;animation:sh .4s}
+#tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;max-width:min(92%,640px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.08rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip.bad{background:#FFE3E8}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:860px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{min-height:64px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 var(--ink)}
+.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#E3F4FF;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:640px){.lvls{grid-template-columns:repeat(3,1fr)}.file{width:96px;min-height:98px;font-size:.78rem}.file .ic{font-size:32px}#dirs{grid-template-columns:repeat(2,1fr)}.dir{min-height:96px}.dir .ic{font-size:36px}}
+@media (prefers-reduced-motion:reduce){.file.bad,.dir.bad,.dir.ok{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" aria-label="Помилки">✖ <b id="erC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field"></div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},ov=$("ov"),field=$("field");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+/* ТИПИ ФАЙЛІВ: папка, значок, розширення, назви файлів */
+var TY={
+ img:{n:"Малюнки",e:"🖼️",x:["png","jpg"],w:"малюнок",f:["кіт","сонечко","мій_малюнок","ялинка","веселка","собака","метелик","замок","ракета","квітка"]},
+ mus:{n:"Музика",e:"🎵",x:["mp3","wav"],w:"музика",f:["колискова","пісня_про_осінь","весела_мелодія","барабани","дзвіночки","пташиний_спів","марш","скрипка"]},
+ vid:{n:"Відео",e:"🎬",x:["mp4","avi"],w:"відео",f:["мультик","екскурсія","урок_малювання","свято_осені","як_зібрати_робота","мій_кіт_грає","концерт"]},
+ doc:{n:"Документи",e:"📄",x:["docx","txt","pdf"],w:"документ із текстом",f:["домашнє_завдання","вірш_про_зиму","розклад_уроків","список_покупок","лист_бабусі","казка","рецепт_млинців"]},
+ pres:{n:"Презентації",e:"📊",x:["pptx"],w:"презентація",f:["проєкт_космос","моя_родина","тварини_лісу","пори_року","мій_улюблений_мультик"]},
+ app:{n:"Програми",e:"💿",x:["exe"],w:"програма",f:["калькулятор","малювалка","гра_змійка","годинник","пазли"]},
+ scr:{n:"Scratch-проєкти",e:"🐱",x:["sb3"],w:"проєкт Scratch",f:["танцюючий_кіт","лабіринт","гонки","квіз","акваріум"]}};
+/* ПРЕДМЕТИ (складний рівень): шкільні файли за темами */
+var SU={
+ math:{n:"Математика",e:"🔢",f:["задачі_про_яблука.docx","таблиця_множення.pdf","геометричні_фігури.pptx","приклади_на_додавання.txt","годинник_і_час.pptx"]},
+ ukr:{n:"Українська мова",e:"📖",f:["вірш_про_осінь.docx","твір_мій_день.docx","казка_про_лисичку.pdf","диктант.txt","букви_й_звуки.pptx"]},
+ info:{n:"Інформатика",e:"💻",f:["мій_робот.sb3","алгоритм_ранку.pptx","лабіринт_для_кота.sb3","пристрої_комп’ютера.pdf"]},
+ art:{n:"Мистецтво",e:"🎨",f:["мій_малюнок.png","пісня_про_зиму.mp3","натюрморт.jpg","танець_сніжинок.mp4","портрет_мами.png"]},
+ nat:{n:"Я досліджую світ",e:"🌍",f:["кругообіг_води.pptx","фото_листя.jpg","спостереження_за_погодою.docx","тварини_взимку.mp4"]}};
+var TRASH={n:"Кошик",e:"🗑️",f:["тимчасовий_файл.tmp","кеш_браузера.tmp","~копія_задачі.tmp","старе_оновлення.tmp"]};
+var LV=[{n:"Легкий",a:"малюнки, музика, відео"},{n:"Середній",a:"за розширенням файлу"},{n:"Складний",a:"за предметами + Кошик"}];
+function rng(seed){var x=seed*2654435761%4294967296||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function shuf(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function pick(a,r){return a[Math.floor(r()*a.length)]}
+/* ЗАВДАННЯ: папки і файли для рівня L, завдання s */
+function P(L,s){var r=rng(500+L*131+s*17),dirs,files=[];
+ if(L===0){var k=["img","mus","vid"];if(s>=9)k.push("doc");dirs=k.map(function(t){return{id:t,n:TY[t].n,e:TY[t].e}});
+  var n=s<4?5:s<9?6:8;for(var i=0;i<n;i++){var t=k[i%k.length],nm=pick(TY[t].f,r),x=pick(TY[t].x,r);files.push({nm:nm,x:x,d:t,e:TY[t].e})}}
+ else if(L===1){var pool=shuf(["img","mus","vid","doc","pres","app","scr"],r),nd=s<5?4:s<10?5:6;k=pool.slice(0,nd);
+  dirs=shuf(k,r).map(function(t){return{id:t,n:TY[t].n,e:TY[t].e,h:"."+TY[t].x.join(" ."),}});
+  n=s<5?7:s<10?8:9;for(i=0;i<n;i++){t=k[i%k.length];files.push({nm:pick(TY[t].f,r),x:pick(TY[t].x,r),d:t,e:"gen"})}}
+ else{var sk=shuf(Object.keys(SU),r).slice(0,s<5?3:4);dirs=sk.map(function(t){return{id:t,n:SU[t].n,e:SU[t].e}});
+  var tr=s>=5;if(tr)dirs.push({id:"trash",n:TRASH.n,e:TRASH.e,t:1});
+  n=s<5?6:9;var used={},j=0;for(i=0;i<n;i++){var src;if(tr&&i%4===3)src=["trash",TRASH];else{src=[sk[j%sk.length],SU[sk[j%sk.length]]];j++}var nm2;
+   var tries=0;do{nm2=pick(src[1].f,r);tries++}while(used[nm2]&&tries<20);used[nm2]=1;var dot=nm2.lastIndexOf(".");
+   files.push({nm:nm2.slice(0,dot),x:nm2.slice(dot+1),d:src[0],e:fileIcon(nm2.slice(dot+1))})}}
+ /* однакові назви файлів не повторюємо */
+ var seen={};files=files.filter(function(f){var k2=f.nm+"."+f.x;if(seen[k2])return false;seen[k2]=1;return true});
+ return{L:L,s:s,dirs:dirs,files:shuf(files,r)}}
+function fileIcon(x){for(var t in TY)if(TY[t].x.indexOf(x)>=0)return TY[t].e;return x==="tmp"?"⏳":"gen"}
+function typeOf(x){for(var t in TY)if(TY[t].x.indexOf(x)>=0)return t;return null}
+/* звук і збереження */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_nl_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function good(){beep(660,.07);setTimeout(function(){beep(880,.09)},70)}
+function bad(){beep(210,.2,"triangle")}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_nl_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_nl")||"{}")||{}}catch(_){best={}}
+function tip(t,isBad,ms){var e=$("tip");e.textContent=t;e.className=isBad?"bad":"";e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2600)}
+/* ГРА */
+var S=null,curTab=0;
+function start(L,s){var p=P(L,s);ov.hidden=true;$("tip").hidden=true;
+ S={L:L,s:s,p:p,err:0,left:p.files.length,sel:null,done:false,cnt:{}};$("erC").textContent="0";
+ $("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";
+ var t=L===0?"Розклади файли по папках!":L===1?"Розклади файли за розширенням!":"Розклади шкільні файли за предметами!";
+ var sub=L===0?"Перетягни кожен файл у його папку. Можна й так: торкнись файла, потім папки.":L===1?"Розширення — це кінець назви після крапки: .mp3, .png, .docx…":"Подумай, до якого уроку файл."+(p.dirs.some(function(d){return d.t})?" Тимчасові файли .tmp — у Кошик!":"");
+ field.innerHTML='<div class="task">'+t+'<small>'+sub+'</small></div>'+
+  '<div class="win"><div class="wbar"><i style="background:#FF6B6B"></i><i style="background:#FFD43B"></i><i style="background:#51CF66"></i><span class="t">📥 Завантаження</span><span>файлів: <b id="lc">'+p.files.length+'</b></span></div><div id="files"></div></div>'+
+  '<div id="dirs">'+p.dirs.map(function(d){return'<button class="dir'+(d.t?" trash":"")+'" type="button" data-d="'+d.id+'"><span class="cnt" hidden>0</span><span class="ic emo" aria-hidden="true">'+d.e+'</span>'+esc(d.n)+(d.h?'<small>'+d.h+'</small>':'')+'</button>'}).join("")+'</div>';
+ var fl=$("files");p.files.forEach(function(f,i){var b=document.createElement("div");b.className="file";b.tabIndex=0;b.setAttribute("role","button");b.dataset.i=i;
+  b.setAttribute("aria-label","Файл "+f.nm+"."+f.x);
+  b.innerHTML=(f.e==="gen"?'<span class="gpage" aria-hidden="true"></span>':'<span class="ic emo" aria-hidden="true">'+f.e+'</span>')+'<span>'+esc(f.nm.replace(/_/g,"_​"))+'</span><span class="ext">.'+esc(f.x)+'</span>';
+  fl.appendChild(b);bindFile(b,i)});
+ [].forEach.call(field.querySelectorAll("[data-d]"),function(d){d.onclick=function(){if(S.sel!==null&&!S.done){var i=S.sel;drop(i,d.dataset.d)}else if(!S.done)tip("Спочатку обери файл 📄",false,1500)}});
+ field.scrollTop=0}
+function setSel(i){S.sel=i;[].forEach.call(document.querySelectorAll(".file"),function(b){b.classList.toggle("sel",+b.dataset.i===i)})}
+var drag=null;
+function bindFile(b,i){
+ b.addEventListener("pointerdown",function(e){if(S.done||e.button>0)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}drag={i:i,b:b,x:e.clientX,y:e.clientY,on:false,id:e.pointerId}});
+ b.addEventListener("pointermove",function(e){if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;setSel(null);var g=b.cloneNode(true);g.id="ghost";g.classList.remove("sel");document.body.appendChild(g);b.classList.add("drag")}
+  var g2=$("ghost");g2.style.left=e.clientX+"px";g2.style.top=e.clientY+"px";hot(dirAt(e.clientX,e.clientY))});
+ function up(e){if(!drag||drag.id!==e.pointerId)return;var d=drag;drag=null;var g=$("ghost");if(g)g.remove();b.classList.remove("drag");hot(null);
+  if(!d.on){setSel(S.sel===i?null:i);beep(520,.04);return}
+  var t=dirAt(e.clientX,e.clientY);if(t)drop(i,t.dataset.d)}
+ b.addEventListener("pointerup",up);b.addEventListener("pointercancel",function(e){if(drag&&drag.id===e.pointerId){drag=null;var g=$("ghost");if(g)g.remove();b.classList.remove("drag");hot(null)}});
+ b.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();setSel(i)}})}
+function dirAt(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("[data-d]"):null}
+function hot(d){[].forEach.call(document.querySelectorAll(".dir"),function(x){x.classList.toggle("hot",x===d)})}
+function drop(i,dir){var f=S.p.files[i],b=document.querySelector('.file[data-i="'+i+'"]'),d=document.querySelector('[data-d="'+dir+'"]');if(!b||!d)return;
+ if(f.d===dir){b.remove();S.left--;S.cnt[dir]=(S.cnt[dir]||0)+1;var c=d.querySelector(".cnt");c.hidden=false;c.textContent=S.cnt[dir];
+  d.classList.remove("ok");void d.offsetWidth;d.classList.add("ok");good();$("lc").textContent=S.left;setSel(null);
+  if(S.left===0){S.done=true;tip("Усі файли на своїх місцях! 🎉",false,1400);setTimeout(finish,1100)}}
+ else{S.err++;$("erC").textContent=S.err;bad();d.classList.remove("bad");void d.offsetWidth;d.classList.add("bad");b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");setSel(null);tip(why(f),true,3200)}}
+function why(f){var full="«"+f.nm+"."+f.x+"»";
+ if(f.d==="trash")return full+" — тимчасовий файл .tmp. Він не потрібен — у Кошик!";
+ if(SU[f.d])return full+" — це файл до уроку «"+SU[f.d].n+"».";
+ return full+" — це "+TY[f.d].w+": розширення ."+f.x+" → папка «"+TY[f.d].n+"».";}
+function stars(){return S.err===0?3:S.err<=2?2:1}
+var FACTS=["Папки допомагають тримати порядок: файли однакового типу — разом, і їх легко знайти.",
+ "Розширення файлу підказує його тип: .png .jpg — малюнки, .mp3 — музика, .mp4 — відео, .docx .txt .pdf — документи, .pptx — презентації.",
+ "Шкільні файли зручно складати в папки за предметами, а непотрібні тимчасові файли .tmp — видаляти в Кошик."];
+function finish(){$("tip").hidden=true;var st=stars(),key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;try{localStorage.setItem("fi_nl",JSON.stringify(best))}catch(_){}}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Ідеальний порядок! 🎉":st===2?"Молодець! 👏":"Готово! Наступного разу — уважніше")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><p class="fact">💡 '+FACTS[L]+'</p><p class="note">Помилок: '+S.err+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};($("nx")||$("rp")).focus({preventScroll:true})}
+function menu(tab){S=null;$("lvN").textContent="";$("tip").hidden=true;if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+'"><span>📁 '+(s+1)+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Наведи лад у папках</h1><p>Розклади файли по папках, щоб усе легко знаходилося.</p><div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});
+ [].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){S=null;ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">📁 Наведи лад у папках</h1><p>Тренажер: файли, папки й розширення</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета гри</h2><p>Навчитися впорядковувати файли: розкладати їх у папки за типом і за темою, розпізнавати файли за розширенням і прибирати непотрібне.</p></div>'+
+ '<div class="ib"><h2>🧠 Які навички тренуються</h2><ul><li>Перетягування мишкою або пальцем</li><li>Типи файлів: малюнки, музика, відео, документи, презентації, програми</li><li>Розширення файлів: .png .mp3 .mp4 .docx .pptx .sb3…</li><li>Порядок на комп’ютері: папки за предметами й Кошик</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">7–10 років</span><span class="age">2–4 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b>: малюнки, музика й відео — зі значками</li><li><b>Середній</b>: значків немає, підказує лише розширення</li><li><b>Складний</b>: шкільні файли за предметами і тимчасові файли в Кошик</li></ul><p style="margin-top:8px">У кожному рівні 15 завдань. Перетягни файл у папку або торкнись файла, а потім папки.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+window.NL={start:start,P:P,drop:function(i,d){drop(i,d)},st:function(){return S&&{err:S.err,done:S.done,left:S.left}}};
+intro();
+})();
+</script>
+</body>
+</html>

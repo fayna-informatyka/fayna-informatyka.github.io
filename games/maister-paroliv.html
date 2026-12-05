@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Майстер паролів</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--mint:#27C9A0;--sky:#4CB5F5;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:#EFEAFF}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#6741D9;border-bottom:4px solid #4C2BB3;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}.sp{flex:1}
+button,input{font:inherit;color:var(--ink)}
+button{cursor:pointer}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.w{background:#fff}.btn.g{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+[hidden]{display:none!important}
+#field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px 80px;background:radial-gradient(circle at 50% 0,#fff 0,#EFEAFF 60%,#E2D9FF 100%)}
+.task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 18px;font-weight:900;font-size:clamp(1.05rem,2.3vw,1.4rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:960px}
+.task small{display:block;font-size:.68em;font-weight:800;color:#5B6490;margin-top:3px}
+.mono{font-family:"Consolas","Menlo","Courier New",monospace;font-weight:800;letter-spacing:.5px}
+.prog{font-weight:900;color:#5B6490}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;width:100%;max-width:900px}
+.pw{min-height:96px;border-radius:20px;border:3px solid var(--ink);background:#fff;box-shadow:0 5px 0 var(--ink);font-size:clamp(1.1rem,2.6vw,1.5rem);padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;word-break:break-all}
+.pw .rk{font-family:inherit;font-size:.8rem;font-weight:900;background:var(--sun);border:2px solid var(--ink);border-radius:999px;padding:1px 10px;min-height:22px}
+.pw.ok{background:#C9F2DF}.pw.bad{background:#FFD3DC;animation:sh .4s}
+.pw .lv{font-family:"Trebuchet MS","Segoe UI",sans-serif;font-size:.85rem;word-break:normal;letter-spacing:0}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.meter{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:10px 16px;box-shadow:0 5px 0 var(--ink);width:100%;max-width:760px}
+.lock{font-size:56px;line-height:1}
+.mbar{flex:1}
+.mbar .segs{display:flex;gap:6px}.mbar .seg{flex:1;height:16px;border-radius:8px;background:#E3E6F0;border:2px solid var(--ink)}
+.mbar b{display:block;font-size:1.15rem;margin-top:4px}.mbar small{font-weight:800;color:#5B6490;font-size:.95rem}
+.pbox{width:100%;max-width:760px;min-height:64px;background:#1F2A5C;color:#fff;border-radius:16px;padding:10px 16px;font-size:clamp(1.2rem,3vw,1.7rem);display:flex;align-items:center;gap:8px;word-break:break-all}
+.pbox .ph{opacity:.55;font-family:inherit;font-weight:700;font-size:1rem}
+.pbox .cur{display:inline-block;width:3px;height:1.2em;background:#FFC93C;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%;max-width:860px}
+.chip{min-height:50px;min-width:50px;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-size:1.2rem;box-shadow:0 3px 0 var(--ink)}
+.chip.d{background:#DDF0FF}.chip.y{background:#FFF1C2}.chip.p{background:#FFE3EC}
+.chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.reqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;width:100%;max-width:760px}
+.req{background:#fff;border:3px solid #C9D0E6;border-radius:12px;padding:6px 10px;font-weight:800;font-size:1rem}
+.req.ok{border-color:#178A6C;background:#E6FBF4}.req.no{border-color:#C0284A;background:#FFF0F3}
+.who{background:#FFF6C8;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.05rem;box-shadow:0 4px 0 var(--ink);max-width:760px;text-align:center}
+.sit{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:16px 18px;max-width:760px;width:100%;text-align:center;font-weight:800;font-size:clamp(1.1rem,2.6vw,1.4rem);line-height:1.4}
+.sit .big{font-size:64px;display:block;line-height:1.1}
+.yn{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.yn button{min-width:200px;min-height:70px;border-radius:20px;border:3px solid var(--ink);font-weight:900;font-size:1.25rem;box-shadow:0 5px 0 var(--ink)}
+.yn .y{background:#C9F2DF}.yn .n{background:#FFD3DC}
+.expl{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-weight:800;max-width:760px;text-align:center}
+.expl.bad{background:#FFE3E8}
+.opts{display:grid;gap:10px;width:100%;max-width:700px}
+.op{min-height:58px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:1.1rem;box-shadow:0 4px 0 var(--ink);padding:8px 14px;text-align:left}
+.op.ok{background:#C9F2DF}.op.bad{background:#FFD3DC;animation:sh .4s}
+#free input{width:100%;max-width:760px;min-height:60px;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-size:1.4rem}
+.warn{background:#FFF0F3;border:3px solid #C0284A;border-radius:14px;padding:8px 12px;font-weight:800;max-width:760px;text-align:center}
+.tips{max-width:760px;width:100%;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 16px;margin:0}
+.tips li{font-weight:700;margin:3px 0 3px 18px}
+#tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;max-width:min(92%,640px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.08rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip.bad{background:#FFE3E8}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:860px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{min-height:64px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 var(--ink)}
+.lvb .ty{font-size:.72rem;color:#5B6490}.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#EEE8FF;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:640px){.lvls{grid-template-columns:repeat(3,1fr)}.lock{font-size:42px}.yn button{min-width:140px}}
+@media (prefers-reduced-motion:reduce){.pw.bad,.op.bad{animation:none!important}.pbox .cur{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" id="erP" aria-label="Помилки">✖ <b id="erC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field"></div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},ov=$("ov"),field=$("field");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+/* ---------- оцінка пароля ---------- */
+var COMMON=["123456","12345678","123456789","1234567890","qwerty","qwerty123","password","111111","11111111","000000","abc123","iloveyou","1234","admin","parol","sonce","football","qwertyuiop"];
+function analyze(pw,pers){pers=pers||[];var low=/[a-z]/.test(pw),up=/[A-Z]/.test(pw),dig=/[0-9]/.test(pw),sym=/[^a-zA-Z0-9]/.test(pw),lc=pw.toLowerCase();
+ var common=COMMON.some(function(c){return lc===c||(c.length>=6&&lc.indexOf(c)>=0)});
+ var personal=pers.filter(function(w){return lc.indexOf(w.toLowerCase())>=0});
+ var seq=/(012|123|234|345|456|567|678|789|abc|bcd|cde|qwe|wer|ert|asd|sdf)/.test(lc),rep=/(.)\1\1/.test(lc);
+ var cs=(low?26:0)+(up?26:0)+(dig?10:0)+(sym?33:0)||1,bits=pw.length*Math.log2(cs);
+ if(seq)bits-=10;if(rep)bits-=10;if(/^[0-9]+$/.test(pw))bits=Math.min(bits,20);
+ if(personal.length)bits=Math.min(bits*.5,24);if(common)bits=Math.min(bits,6);bits=Math.max(0,bits);
+ var lv=bits<45?0:bits<65?1:2;
+ return{len:pw.length,low:low,up:up,dig:dig,sym:sym,common:common,personal:personal,seq:seq,rep:rep,bits:bits,lv:lv,time:crack(bits)}}
+function pl(n,f){n=Math.abs(n)%100;var a=n%10;if(n>10&&n<20)return f[2];if(a>1&&a<5)return f[1];if(a===1)return f[0];return f[2]}
+function crack(bits){var s=Math.pow(2,bits)/1e10;if(s<1)return"менше секунди";
+ var U=[[60,"секунда","секунди","секунд"],[60,"хвилина","хвилини","хвилин"],[24,"година","години","годин"],[365,"день","дні","днів"]],v=s;
+ for(var i=0;i<U.length;i++){if(v<U[i][0]){var n=Math.round(v);return n+" "+pl(n,U[i].slice(1))}v/=U[i][0]}
+ if(v<1000){n=Math.round(v);return n+" "+pl(n,["рік","роки","років"])}if(v<1e6)return"тисячі років";if(v<1e9)return"мільйони років";return"мільярди років"}
+var LVL=[["🔓","Слабкий","#E03131"],["🔒","Середній","#F59F00"],["🔐","Надійний","#2B8A3E"]];
+function meterHtml(a,id){var l=a?a.lv:-1;return'<div class="meter" id="'+(id||"mt")+'"><span class="lock emo" aria-hidden="true">'+(a?LVL[l][0]:"🔓")+'</span><div class="mbar"><div class="segs">'+[0,1,2].map(function(i){return'<span class="seg" style="background:'+(l>=i?LVL[l][2]:"#E3E6F0")+'"></span>'}).join("")+'</div><b>'+(a?LVL[l][1]+" пароль":"Пароль ще порожній")+'</b><small>'+(a?"Зламати перебором: "+a.time:"Збирай пароль із кнопок нижче")+'</small></div></div>'}
+/* ---------- набори ---------- */
+var T0=["123456","qwerty","password","11111111","abc123","iloveyou","qwerty123","000000"],
+ T1=["kit12","sova7","lis2020","mama1","kavun","sonce1","dub8","pes99"],
+ T2=["Sonce2026","Raketa12","Morkva2025","kavunlis77","Zirka2024","Kotyk7sova"],
+ T3=["Zirka-Kavun-47!","Sova7#Raketa_Lis","T1gr!Mango_Dym","Kit+Mist+Hora9","Morkva!Lyzhka_3","Dub_Sonce#88Vit","Lis$Kavun7Mist"];
+var WORDS=["kit","sova","lis","kavun","raketa","zirka","mist","dub","hora","mango","ryba","yizhak"];
+function cap(w){return w.charAt(0).toUpperCase()+w.slice(1)}
+var PERS={card:"👧 Оля Коваль · народилася у 2016 році · її кіт — Мурчик",w:["Olya","Koval","2016","Murchyk"]};
+var SIT0=[["🤝","Сказати свій пароль найкращому другові.",0,"Пароль — секрет лише для тебе й батьків. Навіть друзям його не кажуть."],
+ ["👨‍👩‍👧","Попросити батьків допомогти придумати надійний пароль.",1,"Так! Батьки можуть допомогти й зберегти пароль у безпечному місці."],
+ ["🎮","Використати один і той самий пароль для всіх ігор і сайтів.",0,"Ні: якщо хтось дізнається один пароль, відкриє все. Для різних сайтів — різні паролі."],
+ ["🔢","Поставити пароль 123456 — його легко запам’ятати.",0,"Це найпопулярніший пароль у світі — його зламують за мить."],
+ ["🙈","Прикривати екран, коли вводиш пароль, а поруч хтось є.",1,"Так! Так ніхто не підгляне твій пароль."],
+ ["🚪","Вийти з акаунта на шкільному планшеті після уроку.",1,"Так! Інакше наступний учень потрапить у твій акаунт."],
+ ["📋","Написати пароль на дошці, щоб не забути.",0,"Ні: так його побачать усі. Краще попроси дорослих допомогти його зберегти."],
+ ["🔁","Змінити пароль, якщо хтось його дізнався.",1,"Так! Якщо пароль хтось знає — його треба одразу змінити."]];
+var SIT2=[["🎁","Лист: «Ти виграв планшет! Введи свій пароль, щоб отримати приз».",0,"Це шахраї! Справжні призи ніколи не просять пароль."],
+ ["🧙","Гравець у грі обіцяє рідкісний скін, якщо скажеш йому пароль.",0,"Ні! Так крадуть акаунти. Пароль не кажуть нікому в інтернеті."],
+ ["🔗","Сторінка входу має дивну адресу: g00gle-vhid.com",0,"Ні: адреса з помилками — ознака фальшивого сайту. Не вводь там пароль."],
+ ["📱","Під час входу код підтвердження приходить на телефон мами.",1,"Так, це двоетапна перевірка — вона надійно захищає акаунт."],
+ ["👩‍🏫","Учитель на уроці просить кожного самому ввести свій пароль.",1,"Так, ти вводиш пароль сам, і ніхто його не бачить."],
+ ["⏰","Повідомлення: «Твій акаунт видалять за 5 хвилин! Терміново надішли пароль».",0,"Ні! Шахраї лякають і квапить. Покажи таке повідомлення дорослим."],
+ ["🧩","Пароль із трьох випадкових слів, цифри й символу: Sova7#Raketa_Lis",1,"Так! Довгий пароль із різних символів — надійний."],
+ ["🤳","Друг просить пароль «на хвилинку», щоб пограти з твого акаунта.",0,"Ні. Друг може випадково щось змінити або передати пароль іншим."]];
+var WHY=[["123456",["Це найпопулярніший пароль у світі — його пробують першим","Він задовгий","У ньому забагато великих літер"]],
+ ["olya2016",["Це ім’я та рік народження — їх легко дізнатися","У ньому немає жодної цифри","Він складається лише з символів"]],
+ ["qwerty",["Це літери підряд на клавіатурі","У ньому є знак оклику","Він довший за 20 символів"]],
+ ["aaaaaaaa",["Одна й та сама літера повторюється","У ньому є цифри й символи","Він написаний українськими літерами"]],
+ ["password",["Це слово «пароль» англійською — його пробують першим","У ньому немає жодної літери","Він має 15 символів"]],
+ ["murchyk",["Це кличка кота — її легко вгадати","У ньому є символи # і !","Він має великі літери"]],
+ ["11111111",["Лише одна цифра повторюється — його зламують за мить","У ньому є великі літери","Він складається зі слів"]],
+ ["kit",["Він дуже короткий — лише 3 літери","Він задовгий","У ньому є цифри"]],
+ ["Sonce",["Це одне коротке звичайне слово","У ньому немає жодної літери","Він має 12 символів"]],
+ ["abc123",["Літери й цифри йдуть підряд: abc і 123","У ньому немає цифр","Він має символ #"]]];
+var LV=[{n:"Легкий",a:"порівняй · збери довгий · можна чи ні"},{n:"Середній",a:"обери найкращий · цифри й великі · чому слабкий"},{n:"Складний",a:"розстав · символи без особистого · шахраї"}];
+var TYN={cmp:["⚖️","Порівняй"],cmp3:["🏆","Найкращий"],rank:["📶","Розстав"],build:["🔐","Збери"],sit:["🤔","Можна?"],why:["🔍","Чому?"],sit2:["🎣","Шахраї"]};
+function rng(seed){var x=seed*2654435761%4294967296||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function shuf(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function pk(a,r){return a[Math.floor(r()*a.length)]}
+/* ---------- опис завдань ---------- */
+function P(L,s){var r=rng(900+L*77+s*29),p={L:L,s:s,r:r};
+ if(L===0)p.ty=s<5?"cmp":s<10?"build":"sit";else if(L===1)p.ty=s<5?"cmp3":s<10?"build":"why";else p.ty=s<4?"rank":s<11?"build":"sit2";
+ if(p.ty==="cmp")p.rounds=[0,1,2].map(function(){return shuf([pk(T0.concat(T1),r),pk(T3,r)],r)});
+ else if(p.ty==="cmp3")p.rounds=[0,1,2].map(function(){return shuf([pk(T0.concat(T1),r),pk(T2,r),pk(T3,r)],r)});
+ else if(p.ty==="rank")p.list=shuf([pk(T0,r),pk(T1,r),pk(T2,r),pk(T3,r)],r);
+ else if(p.ty==="build"){var ws=shuf(WORDS,r).slice(0,L===0?6:5);
+  if(L===0){p.min=8;p.need={};p.chips=ws.map(function(w){return{t:w,c:""}})}
+  else if(L===1){p.min=8;p.need={up:1,dig:1};p.chips=ws.map(function(w){return{t:w,c:""}}).concat(ws.slice(0,3).map(function(w){return{t:cap(w),c:""}})).concat(shuf(["3","7","8","2","5","9"],r).slice(0,4).map(function(d){return{t:d,c:"d"}}))}
+  else{p.min=12;p.need={up:1,dig:1,sym:1,pers:1};p.pers=PERS.w;p.chips=ws.map(function(w){return{t:cap(w),c:""}}).concat(ws.slice(0,2).map(function(w){return{t:w,c:""}})).concat(["4","7","9"].map(function(d){return{t:d,c:"d"}})).concat(["!","#","_","-","+"].map(function(y){return{t:y,c:"y"}})).concat(PERS.w.map(function(w){return{t:w,c:""}}));p.chips=shuf(p.chips,r)}}
+ else if(p.ty==="sit")p.rounds=shuf(SIT0,r).slice(0,3);
+ else if(p.ty==="sit2")p.rounds=shuf(SIT2,r).slice(0,3);
+ else if(p.ty==="why")p.rounds=shuf(WHY,r).slice(0,2).map(function(w){return{pw:w[0],ok:w[1][0],opts:shuf(w[1],r)}});
+ return p}
+/* ---------- звук, збереження, підказка ---------- */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_mp_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function good(){beep(660,.07);setTimeout(function(){beep(880,.09)},70)}
+function bad(){beep(210,.2,"triangle")}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_mp_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_mp")||"{}")||{}}catch(_){best={}}
+function tip(t,isBad,ms){var e=$("tip");e.textContent=t;e.className=isBad?"bad":"";e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2600)}
+var S=null,curTab=0;
+function err(m){S.err++;$("erC").textContent=S.err;bad();if(m)tip(m,true,3200)}
+function head(t,sub){return'<div class="task">'+t+(sub?'<small>'+sub+'</small>':'')+'</div>'}
+function start(L,s){var p=P(L,s);ov.hidden=true;$("tip").hidden=true;$("erP").hidden=false;
+ S={L:L,s:s,p:p,err:0,k:0,done:false};$("erC").textContent="0";$("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";
+ ({cmp:cmp,cmp3:cmp,rank:rank,build:build,sit:sit,sit2:sit,why:why})[p.ty](p);field.scrollTop=0}
+function lvTag(pw){var a=analyze(pw);return'<span class="lv" style="color:'+LVL[a.lv][2]+'">'+LVL[a.lv][0]+" "+LVL[a.lv][1]+" · "+a.time+'</span>'}
+/* 1. Який пароль надійніший */
+function cmp(p){var R=p.rounds[S.k],n=R.length;
+ field.innerHTML=head(n===2?"Який пароль надійніший?":"Обери найнадійніший пароль!","Надійний пароль — довгий, з великими й малими літерами, цифрами та символами")+'<div class="prog">Пара '+(S.k+1)+" з "+p.rounds.length+'</div><div class="cards">'+R.map(function(w,i){return'<button class="pw mono" type="button" data-i="'+i+'">'+esc(w)+'</button>'}).join("")+'</div>';
+ var bestI=0;R.forEach(function(w,i){if(analyze(w).bits>analyze(R[bestI]).bits)bestI=i});
+ [].forEach.call(field.querySelectorAll("[data-i]"),function(b){b.onclick=function(){if(S.lock)return;var i=+b.dataset.i;
+  if(i===bestI){S.lock=true;b.classList.add("ok");good();[].forEach.call(field.querySelectorAll("[data-i]"),function(x,j){x.insertAdjacentHTML("beforeend",lvTag(R[j]))});
+   setTimeout(function(){S.lock=false;S.k++;if(S.k>=p.rounds.length)finish();else cmp(p)},1700)}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;var a=analyze(R[i]);err("«"+R[i]+"» — "+(a.common?"дуже поширений пароль, його пробують першим.":a.len<8?"закороткий.":"є надійніший варіант: довший і з різними символами."))}}})}
+/* 2. Розстав від слабкого до надійного */
+function rank(p){S.order=[];var sorted=p.list.slice().sort(function(a,b){return analyze(a).bits-analyze(b).bits});
+ field.innerHTML=head("Розстав паролі від найслабшого до найнадійнішого!","Натискай по черзі: спочатку найслабший, наприкінці — найнадійніший")+'<div class="cards">'+p.list.map(function(w,i){return'<button class="pw mono" type="button" data-i="'+i+'"><span class="rk"></span>'+esc(w)+'</button>'}).join("")+'</div><div class="row"><button class="btn w sm" id="rs" type="button">↺ Почати порядок знову</button></div>';
+ [].forEach.call(field.querySelectorAll("[data-i]"),function(b){b.onclick=function(){if(S.done)return;var i=+b.dataset.i;if(S.order.indexOf(i)>=0)return;
+  var w=p.list[i],need=sorted[S.order.length];
+  if(w===need){S.order.push(i);b.querySelector(".rk").textContent=S.order.length;b.classList.add("ok");beep(500+S.order.length*90,.08);
+   if(S.order.length===4){S.done=true;good();p.list.forEach(function(x,j){field.querySelector('[data-i="'+j+'"]').insertAdjacentHTML("beforeend",lvTag(x))});setTimeout(finish,2000)}}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err("Ні, «"+w+"» не "+(S.order.length===0?"найслабший":"наступний за силою")+". Подумай про довжину й різні символи.")}}});
+ $("rs").onclick=function(){if(S.done)return;rank(p)}}
+/* 3. Збери пароль */
+function build(p){S.parts=[];
+ var reqs=[["len","Не менше "+p.min+" символів"]];if(p.need.up)reqs.push(["up","Є велика літера (A–Z)"]);if(p.need.dig)reqs.push(["dig","Є цифра (0–9)"]);if(p.need.sym)reqs.push(["sym","Є символ (! # _ - +)"]);if(p.need.pers)reqs.push(["pers","Немає особистої інформації"]);
+ S.reqs=reqs;
+ field.innerHTML=head("Збери надійний пароль!","Натискай на кнопки — частинки додаються в пароль")+(p.pers?'<div class="who">'+PERS.card+'<br><small>Не використовуй її ім’я, прізвище, рік народження чи кличку кота!</small></div>':'')+
+  meterHtml(null)+'<div class="pbox mono" id="pb"><span class="ph">тут з’явиться пароль…</span></div>'+
+  '<div class="chips">'+p.chips.map(function(c,i){return'<button class="chip mono '+c.c+'" type="button" data-c="'+i+'">'+esc(c.t)+'</button>'}).join("")+'</div>'+
+  '<div class="row"><button class="btn w sm" id="bs" type="button">⌫ Стерти частинку</button><button class="btn w sm" id="bc" type="button">🗑 Очистити</button><button class="btn g" id="ok" type="button">🔐 Перевірити</button></div>'+
+  '<div class="reqs">'+reqs.map(function(q){return'<div class="req" data-q="'+q[0]+'">⬜ '+q[1]+'</div>'}).join("")+'</div>';
+ [].forEach.call(field.querySelectorAll("[data-c]"),function(b){b.onclick=function(){if(S.done)return;if(S.parts.join("").length>=24){tip("Досить довго 🙂",false,1200);return}S.parts.push(p.chips[+b.dataset.c].t);beep(480+S.parts.length*20,.04);upd()}});
+ $("bs").onclick=function(){if(S.done)return;S.parts.pop();upd()};$("bc").onclick=function(){if(S.done)return;S.parts=[];upd()};
+ $("ok").onclick=function(){if(S.done)return;var st=state();if(!st.pw){tip("Спочатку збери пароль 🙂",false,1500);return}
+  var fails=reqs.filter(function(q){return!st.ok[q[0]]});
+  [].forEach.call(field.querySelectorAll("[data-q]"),function(e){e.className="req "+(st.ok[e.dataset.q]?"ok":"no")});
+  if(fails.length){err(st.ok.pers===false?"Тут є особиста інформація ("+st.a.personal.join(", ")+") — її легко вгадати!":"Ще не виконано: "+fails.map(function(q){return q[1].toLowerCase()}).join("; ")+".");return}
+  S.done=true;good();$("mt").outerHTML=meterHtml(st.a);tip("Замок закрито! 🔐 Зламати перебором: "+st.a.time,false,2600);setTimeout(finish,2300)};
+ function state(){var pw=S.parts.join(""),a=analyze(pw,p.pers),ok={len:pw.length>=p.min,up:a.up,dig:a.dig,sym:a.sym,pers:!a.personal.length};return{pw:pw,a:a,ok:ok}}
+ function upd(){var st=state();$("pb").innerHTML=st.pw?esc(st.pw)+'<span class="cur"></span>':'<span class="ph">тут з’явиться пароль…</span>';
+  $("mt").outerHTML=meterHtml(st.pw?st.a:null);
+  [].forEach.call(field.querySelectorAll("[data-q]"),function(e){var q=e.dataset.q,t=S.reqs.filter(function(x){return x[0]===q})[0][1];e.className="req"+(st.pw?(st.ok[q]?" ok":""):"");e.textContent=(st.pw&&st.ok[q]?"✅ ":"⬜ ")+t})}}
+/* 4. Можна чи ні */
+function sit(p){var R=p.rounds[S.k];
+ field.innerHTML=head(p.ty==="sit2"?"Чи безпечно так зробити?":"Можна так робити чи ні?",p.ty==="sit2"?"Шахраї хитрі — читай уважно!":"Подумай, як захистити свій пароль")+'<div class="prog">Ситуація '+(S.k+1)+" з "+p.rounds.length+'</div><div class="sit"><span class="big emo" aria-hidden="true">'+R[0]+'</span>'+esc(R[1])+'</div><div class="yn"><button class="y" type="button" data-a="1">✅ Так, можна</button><button class="n" type="button" data-a="0">⛔ Ні, не можна</button></div><div id="ex"></div>';
+ [].forEach.call(field.querySelectorAll("[data-a]"),function(b){b.onclick=function(){if(S.lock)return;var a=+b.dataset.a;S.lock=true;
+  if(a===R[2]){good();$("ex").innerHTML='<div class="expl">✔ '+esc(R[3])+'</div>'}else{err();$("ex").innerHTML='<div class="expl bad">✖ '+esc(R[3])+'</div>'}
+  [].forEach.call(field.querySelectorAll("[data-a]"),function(x){x.disabled=true});
+  $("ex").insertAdjacentHTML("beforeend",'<div class="row" style="margin-top:10px"><button class="btn" id="nx2" type="button">Далі →</button></div>');$("nx2").focus({preventScroll:true});
+  $("nx2").onclick=function(){S.lock=false;S.k++;if(S.k>=p.rounds.length)finish();else sit(p)}}})}
+/* 5. Чому пароль слабкий */
+function why(p){var R=p.rounds[S.k];
+ field.innerHTML=head("Чому цей пароль слабкий?","Обери правильне пояснення")+'<div class="prog">Пароль '+(S.k+1)+" з "+p.rounds.length+'</div><div class="pbox mono" style="justify-content:center">'+esc(R.pw)+'</div>'+meterHtml(analyze(R.pw,["olya","murchyk"]))+'<div class="opts">'+R.opts.map(function(o,i){return'<button class="op" type="button" data-i="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
+ [].forEach.call(field.querySelectorAll("[data-i]"),function(b){b.onclick=function(){if(S.lock)return;var o=R.opts[+b.dataset.i];
+  if(o===R.ok){S.lock=true;b.classList.add("ok");good();setTimeout(function(){S.lock=false;S.k++;if(S.k>=p.rounds.length)finish();else why(p)},1300)}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;err("Ні, це не так. Подивись на пароль уважніше!")}}})}
+/* ---------- результат ---------- */
+var FACTS={cmp:"Надійний пароль — довгий і має різні символи: великі й малі літери, цифри, знаки.",cmp3:"Кожен додатковий символ робить пароль у багато разів важчим для злому.",rank:"Найслабші паролі — популярні (123456, qwerty). Найнадійніші — довгі з різних символів.",
+ build:"Простий спосіб: візьми 2–3 слова, додай велику літеру, цифру й символ. Наприклад: Sova7#Raketa.",sit:"Пароль — твій секрет. Його знаєш лише ти й твої батьки.",sit2:"Ніхто чесний не просить пароль у листі чи грі. Побачив таке — покажи дорослим.",why:"Не використовуй у паролі своє ім’я, дату народження, кличку улюбленця й прості послідовності."};
+function finish(){$("tip").hidden=true;var st=S.err===0?3:S.err<=2?2:1,key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;try{localStorage.setItem("fi_mp",JSON.stringify(best))}catch(_){}}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Справжній майстер паролів! 🔐":st===2?"Молодець! 👏":"Готово! Наступного разу — уважніше")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><p class="fact">💡 '+FACTS[S.p.ty]+'</p><p class="note">Помилок: '+S.err+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};($("nx")||$("rp")).focus({preventScroll:true})}
+/* ---------- вільна перевірка ---------- */
+function free(){ov.hidden=true;S=null;$("erP").hidden=true;$("lvN").textContent="🧪 Лабораторія паролів";
+ field.innerHTML=head("🧪 Лабораторія паролів","Придумай пароль і подивись, наскільки він надійний")+'<div class="warn">⚠️ Не вводь тут свій справжній пароль! Придумай схожий для тренування. Нічого не зберігається й нікуди не надсилається.</div>'+
+  '<div id="free" style="width:100%;display:flex;justify-content:center"><input id="fi" type="text" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Напиши пароль латинськими літерами…" aria-label="Пароль для перевірки"></div>'+
+  meterHtml(null)+'<ul class="tips" id="ft"></ul><div class="row"><button class="btn" id="gen" type="button">🎲 Придумай приклад</button></div>';
+ function upd(){var v=$("fi").value,a=v?analyze(v):null;$("mt").outerHTML=meterHtml(a);var t=[];
+  if(a){if(/[а-яіїєґ]/i.test(v))t.push("Пиши пароль латинськими літерами (a–z): кирилицю приймають не всі сайти.");if(a.common)t.push("Це дуже поширений пароль — його пробують першим!");if(a.len<12)t.push("Зроби довшим: щонайменше 12 символів.");if(!a.up)t.push("Додай велику літеру.");if(!a.dig)t.push("Додай цифру.");if(!a.sym)t.push("Додай символ: ! # _ - +");if(a.seq)t.push("Уникай послідовностей на кшталт 123 чи qwe.");if(a.rep)t.push("Не повторюй той самий символ підряд.");if(!t.length)t.push("Чудовий пароль! 🎉 Але цей уже не використовуй — ти його показав.")}
+  else t.push("Почни вводити — і побачиш підказки.");$("ft").innerHTML=t.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")}
+ $("fi").oninput=upd;$("gen").onclick=function(){var r=Math.random,w=shuf(WORDS,r);$("fi").value=cap(w[0])+pk(["!","#","_","-","+"],r)+cap(w[1])+Math.floor(10+r()*90)+pk(["!","#","_","-","+"],r)+w[2];upd()};upd();$("fi").focus()}
+/* ---------- меню й «Про гру» ---------- */
+function menu(tab){S=null;$("lvN").textContent="";$("tip").hidden=true;if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var t=TYN[P(curTab,s).ty],b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+': '+t[1]+'"><span><span class="emo" aria-hidden="true">'+t[0]+'</span> '+(s+1)+'</span><span class="ty">'+t[1]+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Майстер паролів</h1><p>Навчись придумувати надійні паролі й не попадатися шахраям.</p><div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="fr" type="button">🧪 Лабораторія паролів</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});
+ [].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("fr").onclick=free;$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){S=null;ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">🔐 Майстер паролів</h1><p>Тренажер з безпеки в інтернеті</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета гри</h2><p>Навчитися відрізняти слабкі паролі від надійних, складати власний надійний пароль і берегти його від чужих та шахраїв.</p></div>'+
+ '<div class="ib"><h2>🧠 Які навички тренуються</h2><ul><li>Ознаки надійного пароля: довжина, великі й малі літери, цифри, символи</li><li>Чого не можна класти в пароль: ім’я, дату народження, 123456</li><li>Правила: пароль — секрет, різні паролі для різних сайтів</li><li>Як розпізнати шахраїв, які просять пароль</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">8–10 років</span><span class="age">2–4 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b>: який пароль надійніший, збери довгий пароль, можна чи ні</li><li><b>Середній</b>: найкращий із трьох, пароль з великою літерою й цифрою, чому пароль слабкий</li><li><b>Складний</b>: розстав за силою, пароль із символом і без особистої інформації, шахраї</li><li><b>🧪 Лабораторія</b>: перевір будь-який придуманий пароль</li></ul><p style="margin-top:8px">«Час на злам» — приблизна оцінка, скільки комп’ютер перебиратиме варіанти.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+window.MP={start:start,P:P,analyze:analyze,free:free,st:function(){return S&&{err:S.err,done:S.done,k:S.k,ty:S.p.ty}}};
+intro();
+})();
+</script>
+</body>
+</html>
