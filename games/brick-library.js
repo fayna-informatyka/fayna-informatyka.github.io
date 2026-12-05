@@ -23,6 +23,8 @@ export const CATEGORIES = [
   { id: 'nature', name: 'Природа' },
   { id: 'transport', name: 'Транспорт' },
   { id: 'deco', name: 'Декор' },
+  { id: 'people', name: 'Люди й тварини' },
+  { id: 'light', name: 'Скло й світло' },
 ];
 
 // Спільна геометрія шипів (не видаляється, тому не диспоузиться)
@@ -39,7 +41,7 @@ const ACC = {
 // ---------- Матеріали ----------
 function mat(color, o = {}) {
   const transparent = o.opacity !== undefined && o.opacity < 1;
-  return new THREE.MeshPhysicalMaterial({
+  const m = new THREE.MeshPhysicalMaterial({
     color,
     roughness: o.roughness ?? 0.35,
     clearcoat: o.clearcoat ?? 0.5,
@@ -48,6 +50,8 @@ function mat(color, o = {}) {
     opacity: o.opacity ?? 1,
     depthWrite: !transparent,
   });
+  if (o.glow) { m.emissive.setHex(color); m.emissiveIntensity = 1.6; }
+  return m;
 }
 
 // ---------- Допоміжні функції геометрії ----------
@@ -128,6 +132,7 @@ class Builder {
     m.receiveShadow = true;
     m.userData.main = o.color === undefined;
     m.userData.shade = o.shade ?? 1;
+    m.userData.glow = !!o.glow;
     this.root.add(m);
     return m;
   }
@@ -215,8 +220,8 @@ const gable = (w, d) => (P) => {
 };
 
 // Арка 4×1: отвір по центру з півкруглим верхом
-const arch = (w, d, hs) => (P) => {
-  const H = hs * UNIT, Y0 = BRICK_H, R = 1.0;
+const arch = (w, d, hs, R = 1.0, Y0 = BRICK_H) => (P) => {
+  const H = hs * UNIT;
   const s = new THREE.Shape();
   s.moveTo(0, 0);
   s.lineTo(w, 0);
@@ -534,6 +539,157 @@ const figure = (P) => {
   P.sph(0.26, 0, UNIT + 1.56, 0, { color: ACC.skin });
 };
 
+
+// ---------- Нові деталі: пластини, плитки, скло, світні, люди й тварини ----------
+const baseTile = (P, w, d, color = ACC.dgray) => {
+  P.box(w - 0.04, UNIT, d - 0.04, 0, UNIT / 2, 0, { color });
+  P.studs(cells(w, d), UNIT, { color });
+};
+// Гладка плитка без шипів
+const tile = (w, d) => (P) => {
+  P.box(w - 0.04, UNIT, d - 0.04, 0, UNIT / 2, 0, { r: 0.04, clearcoat: 1, roughness: 0.2 });
+};
+const roundPlate = (P) => {
+  P.cyl(0.98, 0.98, UNIT, 0, UNIT / 2, 0);
+  P.studs(CELLS4, UNIT);
+};
+const GLASS = { opacity: 0.42, roughness: 0.05, clearcoat: 1 };
+const glassBrick = (w, d, hs) => (P) => {
+  const H = hs * UNIT;
+  P.box(w - 0.04, H, d - 0.04, 0, H / 2, 0, GLASS);
+  P.studs(cells(w, d), H, GLASS);
+};
+const glassPanel = (P) => {
+  const H = 6 * UNIT;
+  P.box(0.96, UNIT, 3.96, 0, UNIT / 2, 0, { color: ACC.white });
+  P.box(0.18, H - 1.5 * UNIT, 3.8, 0, UNIT + (H - 1.5 * UNIT) / 2, 0, GLASS);
+  P.box(0.96, UNIT / 2, 3.96, 0, H - UNIT / 4, 0, { color: ACC.white });
+  P.studs(cells(1, 4), H, { color: ACC.white });
+};
+const glowBrick = (w, d, hs) => (P) => {
+  const H = hs * UNIT;
+  P.box(w - 0.04, H, d - 0.04, 0, H / 2, 0, { glow: true, roughness: 0.2 });
+  P.studs(cells(w, d), H, { glow: true });
+};
+const lamp = (P) => {
+  baseTile(P, 1, 1);
+  P.cyl(0.09, 0.12, 2.6, 0, UNIT + 1.3, 0, { color: ACC.dgray });
+  P.box(0.5, 0.08, 0.5, 0, UNIT + 2.62, 0, { color: ACC.dgray, r: 0.03 });
+  P.sph(0.3, 0, UNIT + 2.95, 0, { glow: true });
+  P.cone(0.36, 0.24, 0, UNIT + 3.36, 0, { color: ACC.dgray });
+};
+const crystal = (P) => {
+  baseTile(P, 1, 1);
+  P.put(new THREE.OctahedronGeometry(0.42), 0, UNIT + 0.75, 0, { glow: true, opacity: 0.88, roughness: 0.05, clearcoat: 1, s: [1, 1.6, 1] });
+};
+// Людинка: ноги, тулуб (основний колір), руки, голова з очима
+const person = (P, o = {}) => {
+  const b = UNIT;
+  baseTile(P, 1, 1);
+  const legs = o.legs ?? ACC.blue;
+  P.box(0.24, 0.56, 0.28, -0.14, b + 0.28, 0, { color: legs });
+  P.box(0.24, 0.56, 0.28, 0.14, b + 0.28, 0, { color: legs });
+  P.box(0.56, 0.66, 0.34, 0, b + 0.89, 0, o.body ?? {});
+  P.box(0.15, 0.58, 0.16, -0.37, b + 0.88, 0, o.arms ?? {});
+  P.box(0.15, 0.58, 0.16, 0.37, b + 0.88, 0, o.arms ?? {});
+  const hy = b + 1.47;
+  P.sph(0.26, 0, hy, 0, { color: o.face ?? ACC.skin });
+  P.sph(0.04, -0.09, hy + 0.03, 0.23, { color: ACC.black });
+  P.sph(0.04, 0.09, hy + 0.03, 0.23, { color: ACC.black });
+  return hy;
+};
+const girl = (P) => {
+  const b = UNIT;
+  baseTile(P, 1, 1);
+  P.cyl(0.07, 0.07, 0.4, -0.12, b + 0.2, 0, { color: ACC.skin });
+  P.cyl(0.07, 0.07, 0.4, 0.12, b + 0.2, 0, { color: ACC.skin });
+  P.cone(0.4, 0.6, 0, b + 0.62, 0);
+  P.box(0.46, 0.4, 0.3, 0, b + 1.05, 0);
+  P.box(0.13, 0.5, 0.14, -0.31, b + 0.95, 0, { color: ACC.skin });
+  P.box(0.13, 0.5, 0.14, 0.31, b + 0.95, 0, { color: ACC.skin });
+  const hy = b + 1.5;
+  P.sph(0.27, 0, hy + 0.04, -0.05, { color: ACC.brown });
+  P.sph(0.25, 0, hy, 0.02, { color: ACC.skin });
+  P.sph(0.12, -0.3, hy + 0.05, -0.05, { color: ACC.brown });
+  P.sph(0.12, 0.3, hy + 0.05, -0.05, { color: ACC.brown });
+  P.sph(0.04, -0.09, hy + 0.03, 0.25, { color: ACC.black });
+  P.sph(0.04, 0.09, hy + 0.03, 0.25, { color: ACC.black });
+};
+const boy = (P) => {
+  const hy = person(P, { legs: ACC.dgray });
+  P.cyl(0.26, 0.27, 0.14, 0, hy + 0.2, -0.01);
+  P.box(0.34, 0.04, 0.26, 0, hy + 0.15, 0.24, { r: 0.015 });
+};
+const astronaut = (P) => {
+  const hy = person(P, { legs: ACC.white, arms: { color: ACC.white } });
+  P.sph(0.34, 0, hy, 0, { color: ACC.white, opacity: 0.35, roughness: 0.05, clearcoat: 1 });
+  P.box(0.4, 0.5, 0.18, 0, UNIT + 0.95, -0.26, { color: ACC.gray });
+  P.box(0.18, 0.14, 0.04, 0, UNIT + 1.0, 0.18, { color: ACC.red, r: 0.015 });
+};
+const robotFig = (P) => {
+  const b = UNIT;
+  baseTile(P, 1, 1);
+  P.box(0.22, 0.5, 0.26, -0.14, b + 0.25, 0, { color: ACC.gray });
+  P.box(0.22, 0.5, 0.26, 0.14, b + 0.25, 0, { color: ACC.gray });
+  P.box(0.6, 0.62, 0.4, 0, b + 0.82, 0);
+  P.box(0.24, 0.16, 0.04, 0, b + 0.9, 0.21, { color: ACC.yellow, glow: true, r: 0.015 });
+  P.box(0.14, 0.5, 0.16, -0.39, b + 0.82, 0, { color: ACC.gray });
+  P.box(0.14, 0.5, 0.16, 0.39, b + 0.82, 0, { color: ACC.gray });
+  P.box(0.46, 0.4, 0.4, 0, b + 1.38, 0, { color: ACC.gray });
+  P.sph(0.06, -0.1, b + 1.42, 0.2, { color: 0x4dd0e1, glow: true });
+  P.sph(0.06, 0.1, b + 1.42, 0.2, { color: 0x4dd0e1, glow: true });
+  P.cyl(0.025, 0.025, 0.24, 0, b + 1.7, 0, { color: ACC.dgray });
+  P.sph(0.07, 0, b + 1.84, 0, { color: ACC.red, glow: true });
+};
+const dog = (P) => {
+  const b = UNIT;
+  baseTile(P, 2, 2, ACC.lgreen);
+  for (const [x, z] of [[-0.3, -0.45], [0.3, -0.45], [-0.3, 0.4], [0.3, 0.4]]) P.cyl(0.12, 0.12, 0.45, x, b + 0.22, z);
+  P.sph(0.5, 0, b + 0.65, -0.05, { s: [1, 0.8, 1.45] });
+  P.sph(0.38, 0, b + 1.1, 0.6);
+  P.sph(0.18, 0, b + 1.02, 0.95, { s: [1, 0.8, 1.2] });
+  P.sph(0.07, 0, b + 1.07, 1.13, { color: ACC.black });
+  P.sph(0.06, -0.15, b + 1.22, 0.92, { color: ACC.black });
+  P.sph(0.06, 0.15, b + 1.22, 0.92, { color: ACC.black });
+  P.box(0.14, 0.42, 0.24, -0.36, b + 1.05, 0.55, { shade: 0.75, rz: 0.25 });
+  P.box(0.14, 0.42, 0.24, 0.36, b + 1.05, 0.55, { shade: 0.75, rz: -0.25 });
+  P.cyl(0.06, 0.06, 0.55, 0, b + 0.95, -0.75, { rx: -0.7 });
+};
+const bird = (P) => {
+  const b = UNIT;
+  baseTile(P, 1, 1);
+  P.cyl(0.03, 0.03, 0.25, -0.08, b + 0.13, 0, { color: ACC.orange });
+  P.cyl(0.03, 0.03, 0.25, 0.08, b + 0.13, 0, { color: ACC.orange });
+  P.sph(0.3, 0, b + 0.5, 0, { s: [0.9, 0.9, 1.25] });
+  P.sph(0.2, 0, b + 0.85, 0.18);
+  P.cone(0.07, 0.2, 0, b + 0.84, 0.43, { color: ACC.orange, rx: Math.PI / 2 });
+  P.sph(0.035, -0.1, b + 0.9, 0.33, { color: ACC.black });
+  P.sph(0.035, 0.1, b + 0.9, 0.33, { color: ACC.black });
+  P.sph(0.2, -0.26, b + 0.52, -0.02, { s: [0.35, 0.8, 1.2], shade: 0.8 });
+  P.sph(0.2, 0.26, b + 0.52, -0.02, { s: [0.35, 0.8, 1.2], shade: 0.8 });
+  P.cone(0.14, 0.3, 0, b + 0.55, -0.42, { rx: -Math.PI / 2 - 0.4, shade: 0.8 });
+};
+const fish = (P) => {
+  const b = UNIT;
+  baseTile(P, 2, 2, 0x4fc3f7);
+  P.cyl(0.05, 0.05, 0.3, 0, b + 0.15, 0, { color: ACC.gray });
+  P.sph(0.42, 0, b + 0.62, 0.1, { s: [0.55, 0.85, 1.35] });
+  P.cone(0.32, 0.45, 0, b + 0.62, -0.62, { rx: Math.PI / 2, s: [0.3, 1, 1] });
+  P.sph(0.06, -0.18, b + 0.7, 0.5, { color: ACC.black });
+  P.sph(0.06, 0.18, b + 0.7, 0.5, { color: ACC.black });
+  P.cone(0.12, 0.3, 0, b + 1.0, 0.05, { s: [0.3, 1, 1.4] });
+};
+const turtle = (P) => {
+  const b = UNIT;
+  baseTile(P, 2, 2, ACC.sand);
+  for (const [x, z] of [[-0.45, -0.4], [0.45, -0.4], [-0.45, 0.4], [0.45, 0.4]]) P.sph(0.16, x, b + 0.15, z, { color: 0x9ccc65 });
+  P.sph(0.22, 0, b + 0.3, 0.72, { color: 0x9ccc65 });
+  P.sph(0.04, -0.09, b + 0.36, 0.9, { color: ACC.black });
+  P.sph(0.04, 0.09, b + 0.36, 0.9, { color: ACC.black });
+  P.sph(0.65, 0, b + 0.2, 0, { s: [1, 0.75, 1.15] });
+  P.box(1.3, 0.12, 1.55, 0, b + 0.18, 0, { color: 0x9ccc65, r: 0.05 });
+};
+
 // ---------- Опис деталей ----------
 const cells4 = CELLS4;
 const def = (id, cat, name, w, d, hs, build, o = {}) => ({
@@ -573,6 +729,17 @@ export const PARTS = [
   def('cyl1', 'special', 'Циліндр 1×1', 1, 1, 3, round(0.45, 3, [[0, 0]]), { kw: ['циліндр'] }),
   def('half', 'special', 'Напівкруг 4×2', 4, 2, 3, halfRound, { kw: ['напівкруг'] }),
   def('step', 'special', 'Сходинка 2×4', 2, 4, 6, step, { kw: ['сходинка', 'сходи'] }),
+  def('p1x1', 'special', 'Пластина 1×1', 1, 1, 1, brick(1, 1, 1, 0.03), { color: ACC.yellow, kw: ['пластина'] }),
+  def('p1x4', 'special', 'Пластина 1×4', 1, 4, 1, brick(1, 4, 1, 0.03), { color: ACC.yellow, kw: ['пластина'] }),
+  def('p2x6', 'special', 'Пластина 2×6', 2, 6, 1, brick(2, 6, 1, 0.03), { color: ACC.yellow, kw: ['пластина'] }),
+  def('p4x6', 'special', 'Пластина 4×6', 4, 6, 1, brick(4, 6, 1, 0.03), { color: ACC.green, kw: ['пластина', 'основа'] }),
+  def('p6x6', 'special', 'Пластина 6×6', 6, 6, 1, brick(6, 6, 1, 0.03), { color: ACC.green, kw: ['пластина', 'основа'] }),
+  def('rplate', 'special', 'Кругла пластина 2×2', 2, 2, 1, roundPlate, { color: ACC.yellow, kw: ['пластина', 'круг'] }),
+  def('tile1x2', 'special', 'Гладка плитка 1×2', 1, 2, 1, tile(1, 2), { color: ACC.white, kw: ['плитка', 'гладка'] }),
+  def('tile2x2', 'special', 'Гладка плитка 2×2', 2, 2, 1, tile(2, 2), { color: ACC.white, kw: ['плитка', 'гладка'] }),
+  def('arch2', 'special', 'Мала арка 2×1', 2, 1, 6, arch(2, 1, 6, 0.55, 0.9), { kw: ['арка'] }),
+  def('arch6', 'special', 'Велика арка 6×1', 6, 1, 9, arch(6, 1, 9, 2.0, 1.2), { kw: ['арка', 'ворота'] }),
+  def('bridge', 'special', 'Місток 6×2', 6, 2, 6, arch(6, 2, 6, 2.0, 0), { color: ACC.brown, kw: ['міст', 'місток'] }),
 
   // Будівництво
   def('win21', 'build', 'Вікно 2×1', 2, 1, 6, windowPart(6), { color: ACC.white, kw: ['вікно'] }),
@@ -605,9 +772,27 @@ export const PARTS = [
   def('heart', 'deco', 'Сердечко', 2, 2, 1, heart, { color: ACC.red, kw: ['серце'] }),
   def('sun', 'deco', 'Сонце', 3, 3, 1, sun, { color: ACC.gold, kw: ['сонце'] }),
   def('cloud', 'deco', 'Хмаринка', 3, 2, 1, cloud, { color: ACC.white, kw: ['хмара'] }),
-  def('cat', 'deco', 'Котик', 2, 2, 6, cat, { color: ACC.orange, kw: ['кіт', 'тваринка'] }),
-  def('bunny', 'deco', 'Зайчик', 2, 2, 6, bunny, { color: ACC.white, kw: ['заєць', 'тваринка'] }),
-  def('figure', 'deco', 'Фігурка', 1, 1, 6, figure, { color: ACC.blue, kw: ['людинка', 'фігурка'] }),
+  def('cat', 'people', 'Котик', 2, 2, 6, cat, { color: ACC.orange, kw: ['кіт', 'тваринка'] }),
+  def('bunny', 'people', 'Зайчик', 2, 2, 6, bunny, { color: ACC.white, kw: ['заєць', 'тваринка'] }),
+  def('figure', 'people', 'Фігурка', 1, 1, 6, figure, { color: ACC.blue, kw: ['людинка', 'фігурка'] }),
+  def('girl', 'people', 'Дівчинка', 1, 1, 6, girl, { color: ACC.pink, kw: ['людинка', 'дівчинка'] }),
+  def('boy', 'people', 'Хлопчик у кепці', 1, 1, 6, boy, { color: ACC.red, kw: ['людинка', 'хлопчик'] }),
+  def('astronaut', 'people', 'Космонавт', 1, 1, 6, astronaut, { color: ACC.white, kw: ['космонавт', 'людинка'] }),
+  def('robotfig', 'people', 'Робот', 1, 1, 6, robotFig, { color: ACC.blue, kw: ['робот'] }),
+  def('dog', 'people', 'Песик', 2, 2, 6, dog, { color: 0xa1887f, kw: ['собака', 'пес', 'тваринка'] }),
+  def('bird', 'people', 'Пташка', 1, 1, 6, bird, { color: ACC.blue, kw: ['птах', 'пташка', 'тваринка'] }),
+  def('fish', 'people', 'Рибка', 2, 2, 3, fish, { color: ACC.orange, kw: ['риба', 'рибка', 'тваринка'] }),
+  def('turtle', 'people', 'Черепашка', 2, 2, 3, turtle, { color: ACC.dgreen, kw: ['черепаха', 'тваринка'] }),
+
+  // Скло й світло
+  def('glass1x1', 'light', 'Скляний блок 1×1', 1, 1, 3, glassBrick(1, 1, 3), { color: 0x81d4fa, kw: ['скло', 'прозорий'] }),
+  def('glass1x2', 'light', 'Скляний блок 1×2', 1, 2, 3, glassBrick(1, 2, 3), { color: 0x81d4fa, kw: ['скло', 'прозорий'] }),
+  def('glass2x2', 'light', 'Скляний блок 2×2', 2, 2, 3, glassBrick(2, 2, 3), { color: 0x81d4fa, kw: ['скло', 'прозорий'] }),
+  def('glasspanel', 'light', 'Скляна стінка 1×4', 1, 4, 6, glassPanel, { color: 0x81d4fa, kw: ['скло', 'вікно', 'прозорий'] }),
+  def('glow1x1', 'light', 'Світний блок 1×1', 1, 1, 3, glowBrick(1, 1, 3), { color: ACC.yellow, kw: ['світло', 'світний'] }),
+  def('glow2x2', 'light', 'Світний блок 2×2', 2, 2, 3, glowBrick(2, 2, 3), { color: 0x69f0ae, kw: ['світло', 'світний'] }),
+  def('lamp', 'light', 'Ліхтар', 1, 1, 10, lamp, { color: ACC.yellow, kw: ['ліхтар', 'світло', 'лампа'] }),
+  def('crystal', 'light', 'Кристал', 1, 1, 6, crystal, { color: 0xe040fb, kw: ['кристал', 'світло'] }),
 ];
 
 const BY_ID = Object.fromEntries(PARTS.map(p => [p.id, p]));
@@ -626,9 +811,17 @@ const EN_NAMES = {
   tree: 'Tree', bush: 'Bush', flower: 'Flower', grass: 'Grass', rock: 'Rock', palm: 'Palm tree', spruce: 'Spruce',
   wheel: 'Wheel', car: 'Car', plane: 'Airplane', ship: 'Ship', rocket: 'Rocket',
   star: 'Star', heart: 'Heart', sun: 'Sun', cloud: 'Cloud', cat: 'Cat', bunny: 'Bunny', figure: 'Figure',
+  p1x1: 'Plate 1×1', p1x4: 'Plate 1×4', p2x6: 'Plate 2×6', p4x6: 'Plate 4×6', p6x6: 'Plate 6×6',
+  rplate: 'Round plate 2×2', tile1x2: 'Smooth tile 1×2', tile2x2: 'Smooth tile 2×2',
+  arch2: 'Small arch 2×1', arch6: 'Big arch 6×1', bridge: 'Bridge 6×2',
+  girl: 'Girl', boy: 'Boy with a cap', astronaut: 'Astronaut', robotfig: 'Robot', dog: 'Puppy', bird: 'Bird',
+  fish: 'Fish', turtle: 'Turtle',
+  glass1x1: 'Glass brick 1×1', glass1x2: 'Glass brick 1×2', glass2x2: 'Glass brick 2×2', glasspanel: 'Glass wall 1×4',
+  glow1x1: 'Glowing brick 1×1', glow2x2: 'Glowing brick 2×2', lamp: 'Street lamp', crystal: 'Crystal',
 };
 const EN_CATS = {
   base: 'Basic bricks', special: 'Special parts', build: 'Buildings', nature: 'Nature', transport: 'Vehicles', deco: 'Decor',
+  people: 'People & animals', light: 'Glass & light',
 };
 const UI_EN = { all: 'All', search: 'Search parts' };
 const UI_UK = { all: 'Усі', search: 'Пошук деталей' };
@@ -671,6 +864,7 @@ export function recolorPart(root, color) {
     if (o.isMesh && o.userData.main) {
       o.material.color.setHex(color);
       if (o.userData.shade !== 1) o.material.color.multiplyScalar(o.userData.shade);
+      if (o.userData.glow) o.material.emissive.setHex(color);
     }
   });
 }
@@ -729,14 +923,16 @@ export function thumbnail(id) {
 
 // ---------- Каталог: категорії, пошук, перетягування ----------
 const CATALOG_CSS = `
-.bl-search{width:100%;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid #cfd8dc;font-size:15px;margin-bottom:8px}
+.bl-search{width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:2px solid #cfd8dc;font-size:16px;margin-bottom:8px}
 .bl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.bl-tab{border:0;border-radius:10px;padding:6px 8px;background:#e3f2fd;color:#0d47a1;font-size:13px;cursor:pointer}
+.bl-tab{border:0;border-radius:12px;padding:8px 10px;min-height:40px;background:#e3f2fd;color:#0d47a1;font-size:14px;font-weight:700;cursor:pointer}
 .bl-tab.on{background:#1e88e5;color:#fff}
-.bl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.bl-item{border:0;border-radius:12px;background:#f5faff;padding:4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.bl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bl-item{border:3px solid transparent;border-radius:14px;background:#f5faff;padding:3px 3px 4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;display:flex;flex-direction:column;align-items:center;gap:1px}
 .bl-item:hover{background:#e3f2fd}
-.bl-item img{width:100%;aspect-ratio:1;display:block;pointer-events:none}`;
+.bl-item.on{border-color:#ff9800;background:#fff3e0}
+.bl-item img{width:100%;aspect-ratio:1;display:block;pointer-events:none}
+.bl-item span{font-size:11px;line-height:1.15;color:#37474f;font-weight:700;text-align:center;pointer-events:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.3em}`;
 
 let cssInjected = false;
 function injectCss() {
@@ -762,8 +958,9 @@ export function mountCatalog(container, { onPointerDown } = {}) {
   grid.className = 'bl-grid';
   container.append(search, tabs, grid);
 
-  let cat = 'all';
+  let cat = 'all', current = null;
   const list = [{ id: 'all', name: UI.all }, ...CATEGORIES];
+  const mark = () => grid.querySelectorAll('.bl-item').forEach(b => b.classList.toggle('on', b.dataset.id === current));
 
   const render = () => {
     tabs.querySelectorAll('.bl-tab').forEach(b => b.classList.toggle('on', b.dataset.id === cat));
@@ -778,10 +975,13 @@ export function mountCatalog(container, { onPointerDown } = {}) {
       img.alt = p.name;
       img.draggable = false;   // інакше браузер починає власне перетягування картинки
       b.draggable = false;
-      b.append(img);
+      const nm = document.createElement('span');
+      nm.textContent = p.name;
+      b.append(img, nm);
       b.addEventListener('pointerdown', e => onPointerDown && onPointerDown(p.id, e));
       grid.append(b);
     }
+    mark();
   };
 
   for (const c of list) {
@@ -794,7 +994,7 @@ export function mountCatalog(container, { onPointerDown } = {}) {
   }
   search.addEventListener('input', render);
   render();
-  return { refresh: render };
+  return { refresh: render, select(id) { current = id; mark(); } };
 }
 
 // ---------- Сцена ----------
@@ -831,21 +1031,23 @@ export class BrickWorld {
       .fromScene(new RoomEnvironment(), 0.04).texture;
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
-    this.homePos = new THREE.Vector3(0, 16, 20);
+    const kk = this.N / 16;
+    this.homePos = new THREE.Vector3(0, 16 * kk, 20 * kk);
     this.camera.position.copy(this.homePos);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0, 0);
     this.controls.enableDamping = true;
     this.controls.minDistance = 5;
-    this.controls.maxDistance = 60;
+    this.controls.maxDistance = 60 * Math.max(1, this.N / 16);
     this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
 
     // Світло і м'які тіні
     const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(7, 16, 9);
+    sun.position.set(7 * this.N / 16, 16 * this.N / 16, 9 * this.N / 16);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+    const sh = this.N * 0.9;
+    Object.assign(sun.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh, near: 1, far: 30 + this.N * 3 });
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.02;
@@ -901,7 +1103,7 @@ export class BrickWorld {
   // ----- Геометрія та перевірки -----
   dims(id, rot) {
     const p = getPart(id);
-    return rot ? { W: p.d, D: p.w } : { W: p.w, D: p.d };
+    return (rot & 1) ? { W: p.d, D: p.w } : { W: p.w, D: p.d };
   }
 
   _levelAt(cx, cz, W, D) {
@@ -977,8 +1179,9 @@ export class BrickWorld {
     if (!chk.ok) return null;
     const c = color ?? getPart(id).color;
     const obj = createPart(id, { color: c });
-    obj.rotation.y = rot ? Math.PI / 2 : 0;
+    obj.rotation.y = ((rot | 0) % 4) * Math.PI / 2;
     obj.position.set(-this.N / 2 + cx + chk.W / 2, chk.y, -this.N / 2 + cz + chk.D / 2);
+    rot = (rot | 0) % 4;
     const item = { id, cx, cz, rot, color: c, y: chk.y, W: chk.W, D: chk.D, obj };
     obj.userData.item = item;
     this.scene.add(obj);
@@ -1024,7 +1227,7 @@ export class BrickWorld {
   }
 
   // ----- Публічні дії (з історією) -----
-  place(id, cx, cz, rot = false, color) {
+  place(id, cx, cz, rot = 0, color) {
     const before = this.snapshot();
     const item = this._add(id, cx, cz, rot, color);
     if (item) this._commit(before);
@@ -1056,7 +1259,7 @@ export class BrickWorld {
   rotate(item) {
     const before = this.snapshot();
     const { id, cx, cz, rot, color } = item;
-    const newRot = !rot;
+    const newRot = ((rot | 0) + 1) % 4;
     const { W, D } = this.dims(id, newRot);
     const cxC = cx + item.W / 2, czC = cz + item.D / 2;
     this._remove(item);
@@ -1104,7 +1307,7 @@ export class BrickWorld {
   }
 
   // ----- Вигляд, збереження, знімок -----
-  showGhost(id, cx, cz, rot = false, color) {
+  showGhost(id, cx, cz, rot = 0, color) {
     const c = color ?? getPart(id).color;
     const chk = this.canPlace(id, rot, cx, cz);
     const key = `${id}|${cx}|${cz}|${rot}|${c}|${chk.ok}|${chk.y}`;
@@ -1112,18 +1315,33 @@ export class BrickWorld {
     this.hideGhost();
     this._ghostKey = key;
     const g = createPart(id, { color: c });
-    g.rotation.y = rot ? Math.PI / 2 : 0;
+    g.rotation.y = ((rot | 0) % 4) * Math.PI / 2;
     g.position.set(-this.N / 2 + cx + chk.W / 2, chk.y, -this.N / 2 + cz + chk.D / 2);
     const tint = chk.ok ? c : 0xff5252;
     g.traverse(o => {
       if (o.isMesh) {
         o.material.dispose();
-        o.material = mat(tint, { opacity: 0.5 });
+        o.material = mat(tint, { opacity: 0.55 });
         o.castShadow = false;
       }
     });
+    // Слід деталі на поверхні: видно, які шипи вона займе
+    const p = getPart(id);
+    const foot = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.06, p.d - 0.06),
+      new THREE.MeshBasicMaterial({ color: chk.ok ? 0xffffff : 0xff1744, transparent: true, opacity: 0.55, depthWrite: false }));
+    foot.rotation.x = -Math.PI / 2;
+    foot.position.y = 0.03;
+    foot.renderOrder = 2;
+    g.add(foot);
     this._ghost = g;
     this.scene.add(g);
+  }
+
+  // Чи торкнулися «привида» (деталі, яку тримаємо)
+  hitGhost(x, y) {
+    if (!this._ghost) return false;
+    this._setRay(x, y);
+    return this._rc.intersectObject(this._ghost, true).length > 0;
   }
 
   hideGhost() {
@@ -1141,11 +1359,15 @@ export class BrickWorld {
   }
 
   save() {
-    return JSON.stringify(this.snapshot());
+    return JSON.stringify({ v: 2, n: this.N, items: this.snapshot() });
   }
 
   load(str) {
-    this._load(JSON.parse(str));
+    const d = JSON.parse(str);
+    const list = Array.isArray(d) ? d : (d.items || []);
+    const n = Array.isArray(d) ? 16 : (d.n || this.N);
+    const off = Math.max(0, Math.floor((this.N - n) / 2));
+    this._load(list.map(e => ({ ...e, cx: e.cx + off, cz: e.cz + off, rot: (e.rot | 0) % 4 })));
     this._emit();
   }
 
