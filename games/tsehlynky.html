@@ -126,11 +126,13 @@
 <script type="module">
 import { BrickWorld, mountCatalog, PALETTE, getPart, setLanguage, thumbnail } from './brick-library.js?v=2';
 
-const EN = new URLSearchParams(location.search).get('lang') === 'en';
+// Мова: з адреси (?lang=en) або з останнього вибору на цьому пристрої
+let LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'uk';
+if (!new URLSearchParams(location.search).has('lang')) { try { if (localStorage.getItem('tsehlynky-lang') === 'en') LANG = 'en'; } catch (e) { /* */ } }
 const KEY = 'tsehlynky-v1';   // одна збережена будівля для обох мов
-setLanguage(EN ? 'en' : 'uk');
+setLanguage(LANG);
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
-const T = EN ? {
+const DICT = { en: {
   undo: 'Undo', redo: 'Redo', zin: 'Closer', zout: 'Farther', home: 'View', shot: 'Photo', save: 'Save', clear: 'Clear',
   colors: 'Colors', tools: 'Tools', lang: 'Language', place: 'Place', move: 'Move', select: 'Select', erase: 'Erase',
   rot: 'Rotate', put: 'Place', hide: 'Hide', dup: 'Duplicate', del: 'Delete', sure: 'Sure?', saved: 'Saved ✔',
@@ -141,7 +143,7 @@ const T = EN ? {
   hMove: 'Drag a part to move it. ⟳ rotates while you hold it.', hSelect: 'Tap a part to rotate, duplicate or delete it.',
   hErase: 'Tap a part to remove it.', hCam: 'One finger — turn the view, two fingers — zoom.',
   sel: 'Selected', title: 'Bricks — building for kids', brand: 'Bricks',
-} : {
+}, uk: {
   undo: 'Назад', redo: 'Вперед', zin: 'Ближче', zout: 'Далі', home: 'Вид', shot: 'Фото', save: 'Зберегти', clear: 'Очистити',
   colors: 'Кольори', tools: 'Інструменти', lang: 'Мова', place: 'Ставити', move: 'Рухати', select: 'Вибрати', erase: 'Стерти',
   rot: 'Повернути', put: 'Поставити', hide: 'Сховати', dup: 'Дублювати', del: 'Видалити', sure: 'Точно?', saved: 'Збережено ✔',
@@ -152,11 +154,16 @@ const T = EN ? {
   hMove: 'Перетягни деталь, щоб пересунути. ⟳ повертає, поки тримаєш.', hSelect: 'Торкнись деталі, щоб повернути, дублювати або видалити.',
   hErase: 'Торкнись деталі, щоб прибрати її.', hCam: 'Один палець — крутити вид, два пальці — наближати.',
   sel: 'Вибрано', title: 'Цеглинки — конструктор для дітей', brand: 'Цеглинки',
-};
-document.documentElement.lang = EN ? 'en' : 'uk';
-document.title = T.title;
-document.getElementById('brand').textContent = T.brand;
-document.querySelectorAll('[data-t]').forEach(e => { if (T[e.dataset.t]) e.textContent = T[e.dataset.t]; });
+} };
+let T = DICT[LANG];
+function applyTexts() {
+  document.documentElement.lang = LANG;
+  document.title = T.title;
+  document.getElementById('brand').textContent = T.brand;
+  document.querySelectorAll('[data-t]').forEach(e => { if (T[e.dataset.t]) e.textContent = T[e.dataset.t]; });
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+}
+applyTexts();
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -187,12 +194,13 @@ function toast(t, ms = 1800) {
 const overCanvas = (x, y) => document.elementFromPoint(x, y) === canvas;
 
 // ----- Каталог -----
-const catalog = mountCatalog($('catalog'), {
+const CAT_OPTS = {
   onPointerDown(id, e) {
     if (state.drag) return;
     state.drag = { type: 'catalog', id, sx: e.clientX, sy: e.clientY, active: false, rot: brush.rot, color: brush.color };
   },
-});
+};
+let catalog = mountCatalog($('catalog'), CAT_OPTS);
 
 // ----- Палітра та інструменти -----
 for (const hex of PALETTE) {
@@ -456,7 +464,7 @@ $('home').onclick = () => world.home();
 $('shot').onclick = () => {
   const a = document.createElement('a');
   a.href = world.screenshot();
-  a.download = EN ? 'my-bricks.png' : 'moya-tsehlynka.png';
+  a.download = LANG === 'en' ? 'my-bricks.png' : 'moya-tsehlynka.png';
   a.click();
   refreshUI();
 };
@@ -474,14 +482,23 @@ $('clear').onclick = () => {
   clearTimeout(clearArm); clearArm = 0; b.classList.remove('warn'); b.querySelector('span').textContent = T.clear;
   world.clear(); state.selected = null; toast(T.cleared); refreshUI();
 };
-// Перемикач мови: зберігаємо будівлю і перезавантажуємо з іншою мовою
+// Перемикач мови: усе перекладається одразу, без перезавантаження сторінки й без втрати будівлі
 document.querySelectorAll('[data-lang]').forEach(b => {
-  const want = b.dataset.lang;
-  b.classList.toggle('on', want === (EN ? 'en' : 'uk'));
   b.onclick = () => {
-    if (want === (EN ? 'en' : 'uk')) return;
-    try { localStorage.setItem(KEY, world.save()); } catch (e) { /* без збереження */ }
-    location.search = want === 'en' ? '?lang=en' : '';
+    const want = b.dataset.lang;
+    if (want === LANG) return;
+    LANG = want; T = DICT[LANG];
+    setLanguage(LANG);
+    applyTexts();
+    if (clearArm) { clearTimeout(clearArm); clearArm = 0; $('clear').classList.remove('warn'); }
+    catalog = mountCatalog($('catalog'), CAT_OPTS);
+    try { localStorage.setItem('tsehlynky-lang', LANG); } catch (e) { /* */ }
+    try {
+      const u = new URL(location.href);
+      if (LANG === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+      history.replaceState(null, '', u);
+    } catch (e) { /* */ }
+    refreshUI();
   };
 });
 
