@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Математична модель</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--mint:#27C9A0;--sky:#4CB5F5;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:#EEF4FF}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1971C2;border-bottom:4px solid #1559A0;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}.sp{flex:1}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.w{background:#fff}.btn.g{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+.btn:disabled{opacity:.5}
+button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+[hidden]{display:none!important}
+#field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px 80px;background:radial-gradient(circle at 50% 0,#fff 0,#EEF4FF 60%,#D0E6FF 100%)}
+.task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 18px;font-weight:900;font-size:clamp(1.05rem,2.3vw,1.35rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:960px}
+.task small{display:block;font-size:.7em;font-weight:800;color:#5B6490;margin-top:3px}
+.q{background:#FFF6C8;border:3px solid var(--ink);border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(1.05rem,2.3vw,1.3rem);box-shadow:0 4px 0 var(--ink);text-align:center;max-width:900px}
+.prog{font-weight:900;color:#5B6490}
+#field>*{flex-shrink:0}
+.tw{max-width:100%;overflow-x:auto}
+table.t{border-collapse:separate;border-spacing:0;background:#fff;border:3px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 5px 0 var(--ink);font-size:clamp(1rem,2.1vw,1.2rem)}
+.t caption{caption-side:top;font-weight:900;font-size:1.15rem;padding:0 0 6px}
+.t th,.t td{border-right:2px solid #9FB3C8;border-bottom:2px solid #9FB3C8;padding:0;min-width:110px;height:52px;text-align:center}
+.t tr>*:last-child{border-right:0}.t tr:last-child>*{border-bottom:0}
+.t th{background:#B2F2BB;font-weight:900}
+.t td{font-weight:700}
+.t td:first-child{background:#F1FBF3;font-weight:900}
+.cell{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:52px;padding:6px 10px;border:0;background:transparent;font-weight:inherit;font-size:inherit;line-height:1.2}
+.cell.ck{cursor:pointer}
+.cell.ck:hover{background:#FFF6C8}
+.cell.sel{background:#FFE8A3!important;box-shadow:inset 0 0 0 3px #FF9F1C}
+.cell.ok{background:#C9F2DF!important}.cell.bad{background:#FFD3DC!important;animation:sh .4s}
+.cell.hl{background:#D0EBFF!important}
+.cell.empty{color:#9AA5C4}
+.cell .n{display:inline-block;background:var(--sun);border:2px solid var(--ink);border-radius:999px;min-width:26px;margin-right:6px;font-size:.85rem}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.desc{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 16px;max-width:760px;width:100%;box-shadow:0 4px 0 var(--ink);font-weight:700;font-size:1.05rem;line-height:1.5}
+.desc b{font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:860px}
+.chip{min-height:48px;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:1.08rem;box-shadow:0 3px 0 var(--ink)}
+.chip.used{opacity:.35}
+.chip.bad{background:#FFD3DC;animation:sh .4s}
+.opts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.op{min-width:120px;min-height:56px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.15rem;box-shadow:0 4px 0 var(--ink);padding:6px 14px}
+.op.ok{background:#C9F2DF}.op.bad{background:#FFD3DC;animation:sh .4s}
+.kp{display:grid;grid-template-columns:repeat(5,60px);gap:8px;justify-content:center}
+.kp button{height:56px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.3rem;box-shadow:0 3px 0 var(--ink)}
+.ans{min-width:160px;min-height:58px;border:3px solid var(--ink);border-radius:16px;background:#1F2A5C;color:#fff;font-size:1.6rem;font-weight:900;display:flex;align-items:center;justify-content:center;padding:4px 16px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;max-width:min(92%,640px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.08rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip.bad{background:#FFE3E8}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:860px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{min-height:64px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 var(--ink)}
+.lvb .ty{font-size:.72rem;color:#5B6490}.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#E7F5FF;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:640px){.lvls{grid-template-columns:repeat(3,1fr)}.t th,.t td{min-width:84px}.kp{grid-template-columns:repeat(5,52px)}}
+@media (prefers-reduced-motion:reduce){.cell.bad,.op.bad,.chip.bad{animation:none!important}}
+.prob{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 18px;max-width:820px;width:100%;box-shadow:0 4px 0 var(--ink);font-weight:800;font-size:clamp(1.05rem,2.3vw,1.3rem);line-height:1.5}
+.model{background:#1F2A5C;color:#fff;border-radius:16px;padding:10px 22px;font-size:clamp(1.4rem,3.4vw,2rem);font-weight:900;font-family:"Consolas","Menlo","Courier New",monospace;letter-spacing:1px}
+.op.big{min-width:84px;font-size:2rem}.op.mono{font-family:"Consolas","Menlo","Courier New",monospace;font-size:1.4rem}
+.slots{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px;border-radius:18px}
+.slots.good{background:#C9F2DF}
+.slot{min-width:74px;height:66px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-size:1.7rem;font-weight:900;box-shadow:0 3px 0 var(--ink)}
+.slot.e{border-style:dashed;color:#9AA5C4;background:#F4F7FF}
+.eqs{font-size:2rem;font-weight:900}
+.chip.num{min-width:64px;font-size:1.4rem}.chip.sg{min-width:64px;font-size:1.6rem;background:#FFF1C2}
+.ans.good{background:#2B8A3E}
+.hintx{font-weight:800;color:#5B6490}
+.yn{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.yn button{min-width:190px;min-height:64px;border-radius:18px;border:3px solid var(--ink);font-weight:900;font-size:1.2rem;box-shadow:0 5px 0 var(--ink)}
+.yn .y{background:#C9F2DF}.yn .n{background:#FFD3DC}
+.expl{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-weight:800;max-width:760px;text-align:center}
+.expl.bad{background:#FFE3E8}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" aria-label="Помилки">✖ <b id="erC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field"></div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},ov=$("ov"),field=$("field");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rng(seed){var x=seed*2654435761%4294967296||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function shuf(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function ri(r,a,b){return a+Math.floor(r()*(b-a+1))}
+function pk(a,r){return a[Math.floor(r()*a.length)]}
+/* узгодження числа й іменника: 1 наліпка, 2 наліпки, 5 наліпок */
+function fi(n){n=Math.abs(n)%100;var d=n%10;if(n>10&&n<20)return 2;if(d===1)return 0;if(d>1&&d<5)return 1;return 2}
+function N(n,f){return n+" "+f[fi(n)]}
+function V(n,f){return f[fi(n)]}
+var NL=["наліпку","наліпки","наліпок"],PT=["пташка","пташки","пташок"],AP=["яблуко","яблука","яблук"],ST=["сторінку","сторінки","сторінок"],KU=["кулька","кульки","кульок"],
+ CU=["цукерку","цукерки","цукерок"],OL=["олівець","олівці","олівців"],PA=["пачку","пачки","пачок"],MA=["машина","машини","машин"],UC=["учень","учні","учнів"],KN=["книжку","книжки","книжок"];
+var SG={"+":"+","-":"−","*":"×","/":":"};
+var OPN={"+":"додати","-":"відняти","*":"помножити","/":"поділити"};
+/* люди: g=1 — дівчинка */
+var PPL=[["Оля",1,"Олі"],["Соня",1,"Соні"],["Ліза",1,"Лізи"],["Марта",1,"Марти"],["Петрик",0,"Петрика"],["Марко",0,"Марка"],["Тарас",0,"Тараса"],["Андрій",0,"Андрія"]];
+function who(r){var p=pk(PPL,r);return{n:p[0],gen:p[2],f:p[1],v:function(m,f){return p[1]?f:m},him:p[1]?"Їй":"Йому",he:p[1]?"Вона":"Він"}}
+/* ЗАДАЧІ НА ОДНУ ДІЮ: повертають {t, a, b, op, v} */
+var ONE={
+ "+":[function(r){var w=who(r),a=ri(r,5,40),b=ri(r,5,30);return{t:w.n+" "+w.v("мав","мала")+" "+N(a,NL)+". "+w.him+" подарували ще "+b+". Скільки наліпок стало?",a:a,b:b}},
+  function(r){var a=ri(r,5,15),b=ri(r,5,15);return{t:"У класі "+a+" дівчаток і "+b+" хлопчиків. Скільки всього дітей у класі?",a:a,b:b}},
+  function(r){var w=who(r),a=ri(r,10,50),b=ri(r,5,40);return{t:w.n+" "+w.v("прочитав","прочитала")+" "+N(a,ST)+", а потім ще "+b+". Скільки сторінок "+w.v("він","вона")+" прочитав"+w.v("","ла")+" разом?",a:a,b:b}}],
+ "-":[function(r){var a=ri(r,12,30),b=ri(r,5,a-3);return{t:"На дереві "+V(a,["сиділа","сиділи","сиділо"])+" "+N(a,["пташка","пташки","пташок"])+". "+N(b,PT)+" "+V(b,["відлетіла","відлетіли","відлетіли"])+". Скільки пташок залишилось?",a:a,b:b}},
+  function(r){var w=who(r),a=ri(r,12,40),b=ri(r,5,a-3);return{t:"У кошику було "+N(a,AP)+". "+w.n+" "+w.v("взяв","взяла")+" "+N(b,AP)+". Скільки яблук залишилось у кошику?",a:a,b:b}},
+  function(r){var a=ri(r,15,40),b=ri(r,5,a-5);return{t:"На святі "+V(a,["була","були","було"])+" "+N(a,["кулька","кульки","кульок"])+", "+N(b,KU)+" "+V(b,["лопнула","лопнули","лопнуло"])+". Скільки кульок залишилось?",a:a,b:b}}],
+ "*":[function(r){var a=ri(r,2,9),b=ri(r,5,9);return{t:"У "+a+" коробках по "+b+" олівців. Скільки олівців у всіх коробках?",a:a,b:b}},
+  function(r){var a=ri(r,5,9);return{t:"У кожної машини 4 колеса. Скільки коліс у "+a+" машин?",a:a,b:4}},
+  function(r){var w=who(r),a=ri(r,2,9),b=ri(r,5,9);return{t:w.n+" "+w.v("купив","купила")+" "+N(a,PA)+", у кожній по "+b+" наліпок. Скільки наліпок "+w.v("він","вона")+" "+w.v("купив","купила")+"?",a:a,b:b}}],
+ "/":[function(r){var b=ri(r,2,6),q=ri(r,2,9);return{t:N(b*q,["цукерку","цукерки","цукерок"])+" поділили порівну між "+b+" дітьми. Скільки цукерок отримала кожна дитина?",a:b*q,b:b}},
+  function(r){var b=ri(r,2,4),q=ri(r,3,9);return{t:N(b*q,AP)+" розклали порівну в "+b+" кошики. Скільки яблук у кожному кошику?",a:b*q,b:b}},
+  function(r){var b=ri(r,2,5),q=ri(r,3,9);return{t:N(b*q,UC)+" "+V(b*q,["розділився","розділилися","розділилися"])+" на команди по "+b+". Скільки вийшло команд?",a:b*q,b:b}}]};
+function calc(a,op,b){return op==="+"?a+b:op==="-"?a-b:op==="*"?a*b:a/b}
+function one(r,op){op=op||pk(["+","-","*","/"],r);var q=pk(ONE[op],r)(r);q.op=op;q.v=calc(q.a,op,q.b);return q}
+function expr(a,op,b){return a+" "+SG[op]+" "+b}
+/* ЗАДАЧІ НА ДВІ ДІЇ */
+var TWO=[function(r){var w=who(r),a=ri(r,15,40),b=ri(r,3,a-5),c=ri(r,3,20);return{t:"У "+w.gen+" "+V(a,["була","були","було"])+" "+N(a,["наліпка","наліпки","наліпок"])+". "+w.he+" "+w.v("подарував","подарувала")+" "+b+", а потім "+w.v("купив","купила")+" ще "+c+". Скільки наліпок стало?",n:[a,b,c],v:a-b+c,m:a+" − "+b+" + "+c}},
+ function(r){var a=ri(r,20,40),b=ri(r,5,12),c=ri(r,5,12);return{t:"На парковці "+V(a,["стояла","стояли","стояло"])+" "+N(a,MA)+". Спочатку "+V(b,["поїхала","поїхали","поїхало"])+" "+N(b,MA)+", потім ще "+c+". Скільки машин залишилось?",n:[a,b,c],v:a-b-c,m:a+" − "+b+" − "+c}},
+ function(r){var w=who(r),a=ri(r,2,4),b=ri(r,5,9),c=ri(r,5,9);return{t:w.n+" "+w.v("купив","купила")+" "+a+" пачки по "+b+" олівців і ще "+N(c,OL)+" окремо. Скільки всього олівців?",n:[a,b,c],v:a*b+c,m:a+" × "+b+" + "+c}},
+ function(r){var a=ri(r,10,30),b=ri(r,5,20),c=ri(r,5,a+b-5);return{t:"У вазі "+V(a,["була","були","було"])+" "+N(a,["цукерка","цукерки","цукерок"])+". Мама поклала ще "+b+", а діти з’їли "+c+". Скільки цукерок залишилось?",n:[a,b,c],v:a+b-c,m:a+" + "+b+" − "+c}}];
+/* РІВНЯННЯ З x */
+var EQ=[function(r){var w=who(r),b=ri(r,3,15),x=ri(r,5,30),c=x+b;return{t:w.n+" "+w.v("мав","мала")+" кілька цукерок. "+w.him+" дали ще "+b+", і стало "+c+". Скільки цукерок було спочатку?",x:x,ok:"x + "+b+" = "+c,bad:["x − "+b+" = "+c,b+" + "+c+" = x"]}},
+ function(r){var a=ri(r,15,40),x=ri(r,3,a-5),c=a-x;return{t:V(a,["Була","Були","Було"])+" "+N(a,["кулька","кульки","кульок"])+". Кілька кульок лопнуло, і залишилось "+c+". Скільки кульок лопнуло?",x:x,ok:a+" − x = "+c,bad:[a+" + x = "+c,"x − "+a+" = "+c]}},
+ function(r){var b=ri(r,3,9),x=ri(r,2,9),c=x*b;return{t:"Кілька коробок, у кожній по "+N(b,["олівцю","олівці","олівців"])+". Усього "+N(c,["олівець","олівці","олівців"])+". Скільки коробок?",x:x,ok:"x × "+b+" = "+c,bad:["x + "+b+" = "+c,"x : "+b+" = "+c]}},
+ function(r){var b=ri(r,5,20),x=ri(r,10,40),c=x-b;return{t:"На полиці стояли книжки. Взяли "+N(b,KN)+", і залишилось "+c+". Скільки книжок було на полиці?",x:x,ok:"x − "+b+" = "+c,bad:["x + "+b+" = "+c,b+" − x = "+c]}}];
+function solveX(r){var k=ri(r,0,3),b,x,c,t;if(k===0){b=ri(r,2,20);x=ri(r,2,30);c=x+b;t="x + "+b+" = "+c}else if(k===1){c=ri(r,2,20);x=ri(r,c+2,40);b=x-c;t=x+" − ... ";b=x-c;t="x − "+b+" = "+c}else if(k===2){b=ri(r,2,9);x=ri(r,2,9);c=x*b;t="x × "+b+" = "+c}else{var a=ri(r,15,40);x=ri(r,2,a-2);c=a-x;t=a+" − x = "+c}return{t:t,x:x}}
+var LV=[{n:"Легкий",a:"яка дія · склади вираз · обчисли"},{n:"Середній",a:"обери модель · знайди x · склади рівність"},{n:"Складний",a:"дві дії · рівняння до задачі · перевір"}];
+var TYN={op:["🤔","Яка дія?"],build:["🧩","Вираз"],calc:["🧮","Обчисли"],pick:["✅","Модель"],x:["❓","Знайди x"],eq:["🟰","Рівність"],two:["2️⃣","Дві дії"],xeq:["🔍","Рівняння"],check:["🕵️","Перевір"]};
+function P(L,s){var r=rng(1300+L*71+s*37),p={L:L,s:s,r:r};p.ty=[["op","build","calc"],["pick","x","eq"],["two","xeq","check"]][L][Math.floor(s/5)];
+ var ops=shuf(["+","-","*","/"],r);
+ if(p.ty==="op"||p.ty==="calc"||p.ty==="pick")p.qs=[0,1,2].map(function(i){return one(r,ops[i])});
+ else if(p.ty==="build"||p.ty==="eq"){p.q=one(r,ops[0]);p.extra=p.q.a+p.q.b+ri(r,1,5)}
+ else if(p.ty==="x")p.qs=[0,1,2].map(function(){return solveX(r)});
+ else if(p.ty==="two"){p.q=pk(TWO,r)(r);p.extra=ri(r,2,9)}
+ else if(p.ty==="xeq")p.qs=shuf(EQ,r).slice(0,2).map(function(f){var e=f(r);e.opts=shuf([e.ok].concat(e.bad),r);return e});
+ else if(p.ty==="check")p.qs=[0,1,2].map(function(i){var q=one(r,ops[i]),kind=ri(r,0,2),m=q.a,o=q.op,n=q.b,res=q.v,ok=true;
+  if(kind===1){res=q.v+pk([1,-1,10,-10,2],r);if(res<0)res=q.v+1;ok=false}else if(kind===2){var o2=pk(["+","-","*","/"].filter(function(x){return x!==q.op&&!(x==="/"&&q.a%q.b)&&!(x==="-"&&q.a<q.b)}),r);o=o2;res=calc(q.a,o2,q.b);ok=false}
+  return{q:q,show:m+" "+SG[o]+" "+n+" = "+res,ok:ok}});
+ return p}
+/* звук, збереження, підказка */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_mm_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function good(){beep(660,.07);setTimeout(function(){beep(880,.09)},70)}
+function bad(){beep(210,.2,"triangle")}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_mm_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_mm")||"{}")||{}}catch(_){best={}}
+function tip(t,isBad,ms){var e=$("tip");e.textContent=t;e.className=isBad?"bad":"";e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2600)}
+var S=null,curTab=0;
+function err(m){S.err++;$("erC").textContent=S.err;bad();if(m)tip(m,true,3400)}
+function head(t,s){return'<div class="task">'+t+(s?'<small>'+s+'</small>':'')+'</div>'}
+function prob(t){return'<div class="prob"><span class="emo" aria-hidden="true">📖</span> '+esc(t)+'</div>'}
+function nextQ(p,fn,ms){S.lock=true;setTimeout(function(){S.lock=false;S.k++;if(S.k>=p.qs.length)finish();else fn(p)},ms||1300)}
+function start(L,s){var p=P(L,s);ov.hidden=true;$("tip").hidden=true;S={L:L,s:s,p:p,err:0,k:0,lock:false,done:false};$("erC").textContent="0";
+ $("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";({op:opT,build:buildT,calc:calcT,pick:pickT,x:xT,eq:buildT,two:buildT,xeq:xeqT,check:checkT})[p.ty](p);field.scrollTop=0}
+/* клавіатура для чисел */
+function keypad(onOk){var v="";var h='<div class="ans" id="an">?</div><div class="kp">'+[1,2,3,4,5,6,7,8,9,0].map(function(d){return'<button type="button" data-d="'+d+'">'+d+'</button>'}).join("")+'</div><div class="row"><button class="btn w sm" id="bs" type="button">⌫ Стерти</button><button class="btn g" id="ok" type="button">✔ Перевірити</button></div>';
+ setTimeout(function(){function upd(){$("an").textContent=v||"?"}[].forEach.call(field.querySelectorAll("[data-d]"),function(b){b.onclick=function(){if(S.lock||v.length>=3)return;v+=b.dataset.d;beep(500,.03);upd()}});$("bs").onclick=function(){v=v.slice(0,-1);upd()};
+  $("ok").onclick=function(){if(S.lock||!v)return;var r=onOk(+v);if(r===false){v="";upd()}else $("an").classList.add("good")}},0);return h}
+/* 1. Яка дія? */
+function opT(p){var q=p.qs[S.k];
+ field.innerHTML=head("Яку дію треба виконати?","Прочитай задачу й обери знак дії")+'<div class="prog">Задача '+(S.k+1)+" з "+p.qs.length+'</div>'+prob(q.t)+'<div class="opts">'+["+","-","*","/"].map(function(o){return'<button class="op big" type="button" data-o="'+o+'" aria-label="'+OPN[o]+'">'+SG[o]+'</button>'}).join("")+'</div><div id="res"></div>';
+ [].forEach.call(field.querySelectorAll("[data-o]"),function(b){b.onclick=function(){if(S.lock)return;if(b.dataset.o===q.op){b.classList.add("ok");good();$("res").innerHTML='<div class="model">'+expr(q.a,q.op,q.b)+" = "+q.v+'</div>';nextQ(p,opT,1700)}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;err(hintOp(q.op))}}})}
+function hintOp(op){return op==="+"?"Тут щось додається: «ще», «разом», «усього» — це додавання.":op==="-"?"Тут щось забрали, і питають, скільки залишилось — це віднімання.":op==="*"?"Кілька разів по однаковій кількості — це множення.":"Поділили порівну — це ділення."}
+/* 2. Склади вираз / рівність / дві дії */
+function buildT(p){var q=p.q,two=p.ty==="two",eq=p.ty==="eq";
+ var nums=two?q.n.concat([p.extra]):[q.a,q.b,p.extra].concat(eq?[q.v]:[]);nums=shuf(nums,p.r);
+ var pat=two?["n","o","n","o","n"]:eq?["n","o","n","=","n"]:["n","o","n"];
+ var slots=pat.map(function(k){return k==="="?{k:"=",v:"="}:{k:k,v:null}});
+ var t=two?"Склади вираз до задачі на дві дії!":eq?"Склади рівність: вираз і відповідь!":"Склади вираз до задачі!";
+ field.innerHTML=head(t,"Торкайся чисел і знаків — вони стають у віконця по черзі. Торкнись віконця, щоб прибрати")+prob(q.t)+'<div class="slots" id="sl"></div><div class="chips" id="cn"></div><div class="chips" id="co"></div><div class="row"><button class="btn g" id="ok" type="button">✔ Перевірити</button></div>';
+ function draw(){$("sl").innerHTML=slots.map(function(sl,i){return sl.k==="="?'<span class="eqs">=</span>':'<button class="slot'+(sl.v===null?" e":"")+'" type="button" data-s="'+i+'" aria-label="віконце">'+(sl.v===null?(sl.k==="o"?"?":"□"):esc(sl.k==="o"?SG[sl.v]:nums[sl.v]))+'</button>'}).join("");
+  var used=slots.filter(function(x){return x.k==="n"&&x.v!==null}).map(function(x){return x.v});
+  $("cn").innerHTML=nums.map(function(n,i){var u=used.indexOf(i)>=0;return'<button class="chip num'+(u?" used":"")+'" type="button" data-n="'+i+'"'+(u?" disabled":"")+'>'+n+'</button>'}).join("");
+  $("co").innerHTML=["+","-","*","/"].map(function(o){return'<button class="chip sg" type="button" data-o="'+o+'" aria-label="'+OPN[o]+'">'+SG[o]+'</button>'}).join("");
+  [].forEach.call($("sl").querySelectorAll("[data-s]"),function(b){b.onclick=function(){slots[+b.dataset.s].v=null;draw()}});
+  [].forEach.call($("cn").querySelectorAll("[data-n]"),function(b){b.onclick=function(){var e=slots.filter(function(x){return x.k==="n"&&x.v===null})[0];if(!e){tip("Усі віконця для чисел зайняті",false,1400);return}e.v=+b.dataset.n;beep(520,.04);draw()}});
+  [].forEach.call($("co").querySelectorAll("[data-o]"),function(b){b.onclick=function(){var e=slots.filter(function(x){return x.k==="o"&&x.v===null})[0];if(!e){tip("Усі віконця для знаків зайняті",false,1400);return}e.v=b.dataset.o;beep(560,.04);draw()}})}
+ draw();
+ $("ok").onclick=function(){if(S.done)return;if(slots.some(function(x){return x.v===null})){tip("Заповни всі віконця 🧩",false,1500);return}
+  var ns=slots.filter(function(x){return x.k==="n"}).map(function(x){return nums[x.v]}),os=slots.filter(function(x){return x.k==="o"}).map(function(x){return x.v}),ok=false,msg="";
+  if(two){var val=evalExpr(ns,os),want=q.n.slice().sort(function(a,b){return a-b}).join(),got=ns.slice().sort(function(a,b){return a-b}).join();ok=val===q.v&&want===got;msg=want!==got?"Візьми всі три числа з задачі (і не бери зайве).":"Значення виразу не відповідає задачі. Подумай, які дії і в якому порядку."}
+  else{var lhs=calc(ns[0],os[0],ns[1]),samePair=(ns[0]===q.a&&ns[1]===q.b)||((os[0]==="+"||os[0]==="*")&&ns[0]===q.b&&ns[1]===q.a);ok=os[0]===q.op&&samePair&&(!eq||ns[2]===q.v);
+   msg=os[0]!==q.op?hintOp(q.op):!samePair?"Візьми числа з задачі"+(q.op==="-"||q.op==="/"?": спочатку більше, потім менше.":"."):"Перевір відповідь після знака =."}
+  if(ok){S.done=true;good();$("sl").classList.add("good");tip("Так! "+(two?q.m:expr(q.a,q.op,q.b))+" = "+q.v,false,2200);setTimeout(finish,1700)}else err(msg)}}
+function evalExpr(ns,os){var a=ns.slice(),o=os.slice();for(var i=0;i<o.length;){if(o[i]==="*"||o[i]==="/"){a.splice(i,2,calc(a[i],o[i],a[i+1]));o.splice(i,1)}else i++}var v=a[0];for(i=0;i<o.length;i++)v=calc(v,o[i],a[i+1]);return v}
+/* 3. Обчисли */
+function calcT(p){var q=p.qs[S.k];
+ field.innerHTML=head("Обчисли за моделлю!","Модель уже складено — знайди відповідь")+'<div class="prog">Задача '+(S.k+1)+" з "+p.qs.length+'</div>'+prob(q.t)+'<div class="model">'+expr(q.a,q.op,q.b)+' = ?</div>'+keypad(function(v){if(v===q.v){good();nextQ(p,calcT);return true}err("Ще раз: "+expr(q.a,q.op,q.b)+" = ?");return false})}
+/* 4. Обери модель */
+function pickT(p){var q=p.qs[S.k],r=p.r,c=[expr(q.a,q.op,q.b)];
+ var alt=["+","-","*","/"].filter(function(o){return o!==q.op&&!(o==="-"&&q.a<q.b)&&!(o==="/"&&q.a%q.b)});c.push(expr(q.a,pk(alt,r),q.b));
+ c.push(q.op==="+"||q.op==="*"?expr(q.a+pk([1,2,10],r),q.op,q.b):expr(q.b,q.op,q.a));c=shuf(c,r);
+ field.innerHTML=head("Яка модель відповідає задачі?","Обери правильний вираз")+'<div class="prog">Задача '+(S.k+1)+" з "+p.qs.length+'</div>'+prob(q.t)+'<div class="opts">'+c.map(function(x,i){return'<button class="op mono" type="button" data-i="'+i+'">'+x+'</button>'}).join("")+'</div>';
+ [].forEach.call(field.querySelectorAll("[data-i]"),function(b){b.onclick=function(){if(S.lock)return;if(c[+b.dataset.i]===expr(q.a,q.op,q.b)){b.classList.add("ok");b.textContent+=" = "+q.v;good();nextQ(p,pickT,1600)}else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;err(hintOp(q.op))}}})}
+/* 5. Знайди x */
+function xT(p){var q=p.qs[S.k];
+ field.innerHTML=head("Знайди невідоме число x!","Підбери число, яке зробить рівність правильною")+'<div class="prog">Рівняння '+(S.k+1)+" з "+p.qs.length+'</div><div class="model">'+esc(q.t)+'</div><div class="hintx">💡 Перевір: підстав своє число замість x і порахуй.</div>'+keypad(function(v){if(v===q.x){good();$("an").textContent="x = "+v;nextQ(p,xT,1500);return true}err("Підстав "+v+" замість x: "+q.t.replace("x",v)+" — так не виходить.");return false})}
+/* 6. Рівняння до задачі */
+function xeqT(p){var q=p.qs[S.k];S.stage=0;
+ field.innerHTML=head("Склади рівняння й знайди x!","Невідоме число в задачі позначаємо x")+'<div class="prog">Задача '+(S.k+1)+" з "+p.qs.length+'</div>'+prob(q.t)+'<div class="opts" id="eo">'+q.opts.map(function(x,i){return'<button class="op mono" type="button" data-i="'+i+'">'+x+'</button>'}).join("")+'</div><div id="xs"></div>';
+ [].forEach.call(field.querySelectorAll("[data-i]"),function(b){b.onclick=function(){if(S.lock||S.stage)return;if(q.opts[+b.dataset.i]===q.ok){b.classList.add("ok");good();S.stage=1;[].forEach.call(field.querySelectorAll("#eo [data-i]"),function(x){x.disabled=true});
+  $("xs").innerHTML='<div class="q">Тепер знайди x:</div>'+keypad(function(v){if(v===q.x){good();$("an").textContent="x = "+v;nextQ(p,xeqT,1500);return true}err("Підстав "+v+" замість x у рівняння й перевір.");return false})}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;err("Перечитай задачу: що відомо, а що треба знайти (x)?")}}})}
+/* 7. Перевір розв’язок */
+function checkT(p){var c=p.qs[S.k],q=c.q,w=who(p.r);
+ field.innerHTML=head("Перевір розв’язок!","Чи правильно складено модель і чи правильна відповідь?")+'<div class="prog">Задача '+(S.k+1)+" з "+p.qs.length+'</div>'+prob(q.t)+'<div class="q">'+esc(w.n)+" "+w.v("розв’язав","розв’язала")+':</div><div class="model">'+esc(c.show)+'</div><div class="yn"><button class="y" type="button" data-a="1">✅ Правильно</button><button class="n" type="button" data-a="0">❌ Є помилка</button></div><div id="ex"></div>';
+ [].forEach.call(field.querySelectorAll("[data-a]"),function(b){b.onclick=function(){if(S.lock)return;var a=+b.dataset.a===1;S.lock=true;[].forEach.call(field.querySelectorAll("[data-a]"),function(x){x.disabled=true});
+  var right=expr(q.a,q.op,q.b)+" = "+q.v;if(a===c.ok){good();$("ex").innerHTML='<div class="expl">✔ '+(c.ok?"Так, усе правильно!":"Так, є помилка. Правильно: "+right)+'</div>'}else{err();$("ex").innerHTML='<div class="expl bad">✖ '+(c.ok?"Тут усе правильно: "+right:"Помилка є! Правильно: "+right)+'</div>'}
+  $("ex").insertAdjacentHTML("beforeend",'<div class="row" style="margin-top:10px"><button class="btn" id="nx2" type="button">Далі →</button></div>');$("nx2").onclick=function(){S.lock=false;S.k++;if(S.k>=p.qs.length)finish();else checkT(p)};$("nx2").focus({preventScroll:true})}})}
+/* РЕЗУЛЬТАТ, МЕНЮ */
+var FACTS={op:"Слова-підказки: «ще», «разом» — додавання; «залишилось» — віднімання; «по … кілька разів» — множення; «порівну» — ділення.",build:"Математична модель записує задачу числами й знаками дій.",calc:"Етапи: прочитай задачу → знайди дані й питання → склади вираз → обчисли й перевір.",pick:"Одна задача — одна правильна модель. Перевір, чи підходять і дія, і числа.",x:"Невідоме число позначаємо x. Щоб перевірити, підстав знайдене число замість x.",eq:"Рівність — це вираз і його значення, з’єднані знаком =.",two:"У задачі на дві дії модель має два знаки дій. Спочатку × і :, потім + і −.",xeq:"Рівняння — рівність з невідомим x. Його складають за задачею, а потім знаходять x.",check:"Завжди перевіряй розв’язок: і дію, і обчислення."};
+function finish(){$("tip").hidden=true;var st=S.err===0?3:S.err<=2?2:1,key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;try{localStorage.setItem("fi_mm",JSON.stringify(best))}catch(_){}}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Чудово! Без жодної помилки! 🎉":st===2?"Молодець! 👏":"Готово! Наступного разу — уважніше")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><p class="fact">💡 '+FACTS[S.p.ty]+'</p><p class="note">Помилок: '+S.err+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};($("nx")||$("rp")).focus({preventScroll:true})}
+function menu(tab){S=null;$("lvN").textContent="";$("tip").hidden=true;if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var t=TYN[P(curTab,s).ty],b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+': '+t[1]+'"><span><span class="emo" aria-hidden="true">'+t[0]+'</span> '+(s+1)+'</span><span class="ty">'+t[1]+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Математична модель</h1><p>Математична модель записує задачу числами й знаками дій.</p><div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});[].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){S=null;ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">➗ Математична модель</h1><p>Практична робота до уроку «Створення математичної моделі» · 4 клас</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета</h2><p>Навчитися записувати задачу математичною моделлю: виразом, рівністю чи рівнянням з невідомим x — і перевіряти розв’язок.</p></div>'+
+ '<div class="ib"><h2>🧠 Які навички тренуються</h2><ul><li>Вибір дії: ➕ ➖ ✖️ ➗ за словами задачі</li><li>Складання виразів і рівностей</li><li>Невідоме число x і його пошук</li><li>Задачі на дві дії та перевірка розв’язку</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">9–10 років</span><span class="age">4 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b>: яка дія, склади вираз, обчисли</li><li><b>Середній</b>: обери модель, знайди x, склади рівність</li><li><b>Складний</b>: задачі на дві дії, рівняння до задачі, перевір розв’язок</li></ul><p style="margin-top:8px">У кожному рівні 15 завдань. Зірки — за точність.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+window.MM={start:start,P:P,evalExpr:evalExpr,st:function(){return S&&{err:S.err,done:S.done,k:S.k,ty:S.p.ty}}};
+intro();
+})();
+</script>
+</body>
+</html>

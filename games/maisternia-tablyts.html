@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Майстерня таблиць</title>
+<style>
+:root{--ink:#1F2A5C;--sun:#FFC93C;--mint:#27C9A0;--sky:#4CB5F5;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:#EAFBF3}
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#2B8A3E;border-bottom:4px solid #1F6B2F;flex-wrap:wrap;z-index:5}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:1.05rem;min-height:44px}
+.lvname{font-weight:800;font-size:1.1rem;color:#FFF4D6}.sp{flex:1}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.btn{min-height:48px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--sun);color:var(--ink);font-weight:800;font-size:1.1rem;box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.btn.w{background:#fff}.btn.g{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 3px 0 var(--ink)}
+.btn:disabled{opacity:.5}
+button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+[hidden]{display:none!important}
+#field{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px 80px;background:radial-gradient(circle at 50% 0,#fff 0,#EAFBF3 60%,#D3F9D8 100%)}
+.task{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:8px 18px;font-weight:900;font-size:clamp(1.05rem,2.3vw,1.35rem);text-align:center;box-shadow:0 5px 0 var(--ink);max-width:960px}
+.task small{display:block;font-size:.7em;font-weight:800;color:#5B6490;margin-top:3px}
+.q{background:#FFF6C8;border:3px solid var(--ink);border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(1.05rem,2.3vw,1.3rem);box-shadow:0 4px 0 var(--ink);text-align:center;max-width:900px}
+.prog{font-weight:900;color:#5B6490}
+#field>*{flex-shrink:0}
+.tw{max-width:100%;overflow-x:auto}
+table.t{border-collapse:separate;border-spacing:0;background:#fff;border:3px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 5px 0 var(--ink);font-size:clamp(1rem,2.1vw,1.2rem)}
+.t caption{caption-side:top;font-weight:900;font-size:1.15rem;padding:0 0 6px}
+.t th,.t td{border-right:2px solid #9FB3C8;border-bottom:2px solid #9FB3C8;padding:0;min-width:110px;height:52px;text-align:center}
+.t tr>*:last-child{border-right:0}.t tr:last-child>*{border-bottom:0}
+.t th{background:#B2F2BB;font-weight:900}
+.t td{font-weight:700}
+.t td:first-child{background:#F1FBF3;font-weight:900}
+.cell{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:52px;padding:6px 10px;border:0;background:transparent;font-weight:inherit;font-size:inherit;line-height:1.2}
+.cell.ck{cursor:pointer}
+.cell.ck:hover{background:#FFF6C8}
+.cell.sel{background:#FFE8A3!important;box-shadow:inset 0 0 0 3px #FF9F1C}
+.cell.ok{background:#C9F2DF!important}.cell.bad{background:#FFD3DC!important;animation:sh .4s}
+.cell.hl{background:#D0EBFF!important}
+.cell.empty{color:#9AA5C4}
+.cell .n{display:inline-block;background:var(--sun);border:2px solid var(--ink);border-radius:999px;min-width:26px;margin-right:6px;font-size:.85rem}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.desc{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:10px 16px;max-width:760px;width:100%;box-shadow:0 4px 0 var(--ink);font-weight:700;font-size:1.05rem;line-height:1.5}
+.desc b{font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:860px}
+.chip{min-height:48px;padding:6px 14px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:1.08rem;box-shadow:0 3px 0 var(--ink)}
+.chip.used{opacity:.35}
+.chip.bad{background:#FFD3DC;animation:sh .4s}
+.opts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.op{min-width:120px;min-height:56px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.15rem;box-shadow:0 4px 0 var(--ink);padding:6px 14px}
+.op.ok{background:#C9F2DF}.op.bad{background:#FFD3DC;animation:sh .4s}
+.kp{display:grid;grid-template-columns:repeat(5,60px);gap:8px;justify-content:center}
+.kp button{height:56px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.3rem;box-shadow:0 3px 0 var(--ink)}
+.ans{min-width:160px;min-height:58px;border:3px solid var(--ink);border-radius:16px;background:#1F2A5C;color:#fff;font-size:1.6rem;font-weight:900;display:flex;align-items:center;justify-content:center;padding:4px 16px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#tip{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;max-width:min(92%,640px);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;font-size:1.08rem;text-align:center;box-shadow:0 4px 0 var(--ink);pointer-events:none}
+#tip.bad{background:#FFE3E8}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(31,42,92,.72);overflow:auto}
+.panel{background:#FFFDF7;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:22px;max-width:860px;width:100%;text-align:center;margin:auto}
+.panel h1{margin:0 0 6px;font-size:clamp(1.7rem,5vw,2.5rem)}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.tab{min-height:48px;padding:8px 16px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--ink)}
+.tab[aria-selected="true"]{background:var(--sun)}.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.8}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.lvb{min-height:64px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-weight:800;padding:6px;display:flex;flex-direction:column;align-items:center;gap:1px;box-shadow:0 4px 0 var(--ink)}
+.lvb .ty{font-size:.72rem;color:#5B6490}.lvb .st{font-size:.9rem;letter-spacing:1px;color:#C98A00}.lvb.done{background:#EAF8E0}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#E6FCF5;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.ib h2{margin:0 0 6px;font-size:1.15rem}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.big3{font-size:3rem;letter-spacing:6px;color:#E0A100;margin:4px 0}
+.fact{background:#EAF8E0;border:3px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1.05rem!important}
+.note{font-size:.98rem!important;color:#4F5A8A}
+@media (max-width:640px){.lvls{grid-template-columns:repeat(3,1fr)}.t th,.t td{min-width:84px}.kp{grid-template-columns:repeat(5,52px)}}
+@media (prefers-reduced-motion:reduce){.cell.bad,.op.bad,.chip.bad{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" aria-label="Помилки">✖ <b id="erC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="field"></div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)},ov=$("ov"),field=$("field");
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+/* ТАБЛИЦІ: h — заголовки, r — рядки, k — числовий стовпець, mx/mn — питання */
+var TB=[
+ {n:"Наші улюбленці",e:"🐾",h:["Ім’я","Тварина","Вік (роки)"],r:[["Мурчик","кіт",3],["Бім","пес",5],["Кеша","папуга",2],["Сніжок","кролик",1],["Рижик","рибка",4]],k:2,mx:"Хто з улюбленців найстарший?",mn:"Хто з улюбленців наймолодший?"},
+ {n:"Погода тижня",e:"🌤️",h:["День","Температура (°C)","Погода"],r:[["понеділок",5,"дощ"],["вівторок",7,"хмарно"],["середа",3,"сніг"],["четвер",8,"сонце"],["п’ятниця",6,"вітер"]],k:1,mx:"У який день було найтепліше?",mn:"У який день було найхолодніше?"},
+ {n:"Фрукти в кошику",e:"🧺",h:["Фрукт","Колір","Кількість"],r:[["яблука","червоні",6],["банани","жовті",4],["груші","зелені",3],["сливи","сині",8],["апельсини","помаранчеві",5]],k:2,mx:"Яких фруктів у кошику найбільше?",mn:"Яких фруктів у кошику найменше?"},
+ {n:"Планети",e:"🪐",h:["Планета","Колір","Місце від Сонця"],r:[["Меркурій","сірий",1],["Венера","жовта",2],["Земля","блакитна",3],["Марс","червоний",4],["Юпітер","смугастий",5]],k:2,mx:"Яка планета найдалі від Сонця?",mn:"Яка планета найближча до Сонця?"},
+ {n:"Гуртки",e:"🎨",h:["Учень","Гурток","Занять на тиждень"],r:[["Оля","малювання",2],["Тарас","футбол",3],["Соня","танці",4],["Марко","шахи",1],["Ліза","спів",5]],k:2,mx:"Хто ходить на гурток найчастіше?",mn:"Хто ходить на гурток найрідше?"},
+ {n:"Город",e:"🥕",h:["Овоч","Колір","Кількість грядок"],r:[["морква","помаранчева",4],["огірки","зелені",6],["помідори","червоні",5],["буряк","бордовий",2],["капуста","зелена",3]],k:2,mx:"Якого овочу найбільше грядок?",mn:"Якого овочу найменше грядок?"}];
+var LV=[{n:"Легкий",a:"знайди · частини таблиці · пропуск"},{n:"Середній",a:"заповни · знайди помилку · порівняй"},{n:"Складний",a:"заголовки · впорядкуй · обчисли"}];
+var TYN={find:["🔍","Знайди"],parts:["🧭","Частини"],gap:["❓","Пропуск"],build:["✍️","Заповни"],err:["🐞","Помилка"],cmp:["🏆","Порівняй"],head:["🏷️","Заголовки"],sort:["📶","Впорядкуй"],calc:["🧮","Обчисли"]};
+function rng(seed){var x=seed*2654435761%4294967296||1;return function(){x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function shuf(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function lc(s){return s.charAt(0).toLowerCase()+s.slice(1)}
+function sub(T,n,r){var idx=shuf(T.r.map(function(_,i){return i}),r).slice(0,n).sort(function(a,b){return a-b});return{n:T.n,e:T.e,h:T.h,k:T.k,mx:T.mx,mn:T.mn,r:idx.map(function(i){return T.r[i].slice()})}}
+function line(T,row){return"<b>"+esc(row[0])+"</b>: "+T.h.slice(1).map(function(h,i){return esc(lc(h))+" — "+esc(row[i+1])}).join(", ")+"."}
+/* ЗАВДАННЯ */
+function P(L,s){var r=rng(700+L*61+s*23),T=TB[(s+L*2)%TB.length],p={L:L,s:s,r:r};
+ var types=[["find","parts","gap"],["build","err","cmp"],["head","sort","calc"]][L];p.ty=types[Math.floor(s/5)];
+ if(p.ty==="find"){p.T=sub(T,4,r);p.qs=shuf([0,1,2,3],r).slice(0,3).map(function(ri){return{ri:ri,c:1+Math.floor(r()*2)}})}
+ else if(p.ty==="parts"){p.T=sub(T,4,r);p.qs=shuf(["head","row","col","cross"],r).slice(0,3).map(function(k){return{k:k,ri:Math.floor(r()*4),c:1+Math.floor(r()*2)}})}
+ else if(p.ty==="gap"){p.T=sub(T,4,r);p.qs=shuf([0,1,2,3],r).slice(0,2).map(function(ri){return{ri:ri,c:1+Math.floor(r()*2)}})}
+ else if(p.ty==="build"){p.T=sub(T,3,r);var others=TB.filter(function(x){return x!==T});p.extra=[others[0].r[0][1],others[1].r[1][2]]}
+ else if(p.ty==="err"){p.T=sub(T,4,r);p.wr=Math.floor(r()*4);p.wc=1+Math.floor(r()*2);var col=T.r.map(function(x){return x[p.wc]}).filter(function(v){return v!==p.T.r[p.wr][p.wc]});p.wv=col[Math.floor(r()*col.length)]}
+ else if(p.ty==="cmp"){p.T=sub(T,5,r);p.qs=shuf(["mx","mn","cross"],r).map(function(k){return{k:k,ri:Math.floor(r()*5),c:1+Math.floor(r()*2)}})}
+ else if(p.ty==="head"){p.T=sub(T,4,r);var oh=[];TB.forEach(function(x){if(x!==T)oh=oh.concat(x.h)});p.chips=shuf(T.h.concat(shuf(oh,r).slice(0,3)),r)}
+ else if(p.ty==="sort"){p.T=sub(T,4,r);p.asc=r()<.5}
+ else if(p.ty==="calc"){p.T=sub(T,4,r);p.qs=shuf(["sum","diff","count"],r).slice(0,2).map(function(k){var a=Math.floor(r()*4),b=(a+1+Math.floor(r()*3))%4;return{k:k,a:a,b:b}})}
+ return p}
+/* звук, збереження */
+var AC=null,snd=true;try{snd=localStorage.getItem("fi_mt_snd")!=="0"}catch(_){}
+function beep(f,d,t){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(_){}}
+function good(){beep(660,.07);setTimeout(function(){beep(880,.09)},70)}
+function bad(){beep(210,.2,"triangle")}
+function sndUI(){$("sndB").textContent=snd?"🔊":"🔇";$("sndB").setAttribute("aria-label",snd?"Вимкнути звук":"Увімкнути звук")}
+$("sndB").onclick=function(){snd=!snd;try{localStorage.setItem("fi_mt_snd",snd?"1":"0")}catch(_){}sndUI()};sndUI();
+var best={};try{best=JSON.parse(localStorage.getItem("fi_mt")||"{}")||{}}catch(_){best={}}
+function tip(t,isBad,ms){var e=$("tip");e.textContent=t;e.className=isBad?"bad":"";e.hidden=false;clearTimeout(tip.t);tip.t=setTimeout(function(){e.hidden=true},ms||2600)}
+var S=null,curTab=0;
+function err(m){S.err++;$("erC").textContent=S.err;bad();if(m)tip(m,true,3200)}
+function head(t,s){return'<div class="task">'+t+(s?'<small>'+s+'</small>':'')+'</div>'}
+/* ТАБЛИЦЯ: o.ck — клітинки клікабельні; o.show(r,c) — що показати; o.noHead */
+function tbl(T,o){o=o||{};var h='<div class="tw"><table class="t"><caption><span class="emo">'+T.e+'</span> '+esc(T.n)+'</caption><thead><tr>'+T.h.map(function(x,c){var v=o.show?o.show(-1,c):x;return'<th>'+cell(-1,c,v,o)+'</th>'}).join("")+'</tr></thead><tbody>'+
+ T.r.map(function(row,ri){return'<tr>'+row.map(function(v,c){var w=o.show?o.show(ri,c):v;return'<td>'+cell(ri,c,w,o)+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>';return h}
+function cell(r,c,v,o){var em=v===null||v===undefined||v==="";var t=em?(o.ph||"…"):v;return o.ck?'<button class="cell ck'+(em?" empty":"")+'" type="button" data-r="'+r+'" data-c="'+c+'">'+esc(t)+'</button>':'<span class="cell'+(em?" empty":"")+'" data-r="'+r+'" data-c="'+c+'">'+esc(t)+'</span>'}
+function cells(fn){[].forEach.call(field.querySelectorAll(".cell.ck"),function(b){b.onclick=function(){fn(+b.dataset.r,+b.dataset.c,b)}})}
+function flash(sel){[].forEach.call(field.querySelectorAll(".cell"),function(b){if(sel(+b.dataset.r,+b.dataset.c))b.classList.add("hl")})}
+function nextQ(p,fn,ms){S.lock=true;setTimeout(function(){S.lock=false;S.k++;if(S.k>=p.qs.length)finish();else fn(p)},ms||1300)}
+function start(L,s){var p=P(L,s);ov.hidden=true;$("tip").hidden=true;S={L:L,s:s,p:p,err:0,k:0,lock:false};$("erC").textContent="0";
+ $("lvN").textContent=LV[L].n+" · завдання "+(s+1)+" з 15";({find:find,parts:parts,gap:gap,build:build,err:errT,cmp:cmp,head:headT,sort:sortT,calc:calc})[p.ty](p);field.scrollTop=0}
+/* 1. Знайди в таблиці */
+function find(p){var Q=p.qs[S.k],T=p.T;
+ field.innerHTML=head("Знайди відповідь у таблиці!","Торкнись потрібної клітинки")+'<div class="prog">Питання '+(S.k+1)+" з "+p.qs.length+'</div><div class="q">«'+esc(T.r[Q.ri][0])+'» — '+esc(lc(T.h[Q.c]))+'?</div>'+tbl(T,{ck:1});
+ cells(function(r,c,b){if(S.lock)return;if(r===Q.ri&&c===Q.c){b.classList.add("ok");good();flash(function(rr,cc){return rr===Q.ri&&cc!==c});nextQ(p,find)}else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err("Знайди рядок «"+T.r[Q.ri][0]+"», а потім стовпець «"+T.h[Q.c]+"».")}})}
+/* 2. Частини таблиці */
+function parts(p){var Q=p.qs[S.k],T=p.T,t,ok;
+ if(Q.k==="head"){t="Торкнись заголовка стовпця «"+T.h[Q.c]+"»";ok=function(r,c){return r===-1&&c===Q.c}}
+ else if(Q.k==="row"){t="Торкнись будь-якої клітинки в рядку «"+T.r[Q.ri][0]+"» (рядок іде горизонтально ➡️)";ok=function(r){return r===Q.ri}}
+ else if(Q.k==="col"){t="Торкнись будь-якої клітинки зі стовпця «"+T.h[Q.c]+"» (стовпець іде вертикально ⬇️), але не заголовок";ok=function(r,c){return c===Q.c&&r>=0}}
+ else{t="Торкнись клітинки на перетині рядка «"+T.r[Q.ri][0]+"» і стовпця «"+T.h[Q.c]+"»";ok=function(r,c){return r===Q.ri&&c===Q.c}}
+ field.innerHTML=head("Частини таблиці: рядок, стовпець, клітинка, заголовок","Уважно прочитай, що треба знайти")+'<div class="prog">Питання '+(S.k+1)+" з "+p.qs.length+'</div><div class="q">'+esc(t)+'</div>'+tbl(T,{ck:1});
+ cells(function(r,c,b){if(S.lock)return;if(ok(r,c)){b.classList.add("ok");good();if(Q.k==="row")flash(function(rr){return rr===Q.ri});if(Q.k==="col"||Q.k==="head")flash(function(rr,cc){return cc===Q.c});nextQ(p,parts,1500)}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err(Q.k==="head"?"Заголовки — це верхній рядок таблиці.":Q.k==="row"?"Рядок — горизонтальна лінія клітинок.":Q.k==="col"?"Стовпець — вертикальна лінія клітинок під заголовком.":"Клітинка — це перетин рядка і стовпця.")}})}
+/* 3. Пропуск */
+function gap(p){var Q=p.qs[S.k],T=p.T,right=T.r[Q.ri][Q.c],col=[];TB.forEach(function(x){x.r.forEach(function(rw){var v=rw[Q.c];if(v!==right&&col.indexOf(v)<0)col.push(v)})});
+ var same=T.r.map(function(rw){return rw[Q.c]}).filter(function(v){return v!==right});var opts=shuf([right].concat(shuf(same.length>=2?same:col,p.r).slice(0,2)),p.r);
+ field.innerHTML=head("Заповни пропуск у таблиці!","Прочитай опис і обери, що записати замість ❓")+'<div class="prog">Пропуск '+(S.k+1)+" з "+p.qs.length+'</div><div class="desc">'+line(T,T.r[Q.ri])+'</div>'+tbl(T,{show:function(r,c){return r===Q.ri&&c===Q.c?"❓":(r<0?T.h[c]:T.r[r][c])}})+'<div class="opts">'+opts.map(function(o,i){return'<button class="op" type="button" data-o="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
+ [].forEach.call(field.querySelectorAll("[data-o]"),function(b){b.onclick=function(){if(S.lock)return;var v=opts[+b.dataset.o];if(v===right){b.classList.add("ok");good();var c=field.querySelector('.cell[data-r="'+Q.ri+'"][data-c="'+Q.c+'"]');c.textContent=right;c.classList.add("ok");nextQ(p,gap)}else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");b.disabled=true;err("Перечитай опис: там написано, що треба вписати.")}}})}
+/* 4. Заповни таблицю за текстом */
+function build(p){var T=p.T,val={},sel=null;var need=[];T.r.forEach(function(rw,ri){for(var c=1;c<T.h.length;c++)need.push({ri:ri,c:c,v:rw[c]})});
+ var chips=shuf(need.map(function(n){return n.v}).concat(p.extra),p.r);
+ field.innerHTML=head("Заповни таблицю за описом!","Торкнись порожньої клітинки, а потім — потрібного значення")+'<div class="desc">'+T.r.map(function(rw){return line(T,rw)}).join("<br>")+'</div><div id="tb"></div><div class="chips" id="ch"></div><div class="row"><button class="btn g" id="ok" type="button">✔ Перевірити</button></div>';
+ function draw(){$("tb").innerHTML=tbl(T,{ck:1,ph:"➕",show:function(r,c){if(r<0)return T.h[c];if(c===0)return T.r[r][0];var v=val[r+"-"+c];return v===undefined?"":v}});
+  [].forEach.call(field.querySelectorAll(".cell.ck"),function(b){var r=+b.dataset.r,c=+b.dataset.c;if(r<0||c===0){b.classList.remove("ck");b.disabled=true;return}if(sel===r+"-"+c)b.classList.add("sel");b.onclick=function(){if(val[r+"-"+c]!==undefined){delete val[r+"-"+c];delete val["__"+r+"-"+c]}sel=r+"-"+c;draw()}});
+  var used={};Object.keys(val).forEach(function(k){used[k]=1});
+  $("ch").innerHTML=chips.map(function(v,i){var u=Object.keys(val).some(function(k){return k.indexOf("__")===0&&val[k]===i});return'<button class="chip'+(u?" used":"")+'" type="button" data-i="'+i+'"'+(u?" disabled":"")+'>'+esc(v)+'</button>'}).join("");
+  [].forEach.call($("ch").querySelectorAll("[data-i]"),function(b){b.onclick=function(){if(!sel){var f=need.filter(function(n){return val[n.ri+"-"+n.c]===undefined})[0];if(!f)return;sel=f.ri+"-"+f.c}var i=+b.dataset.i;val[sel]=chips[i];val["__"+sel]=i;beep(520,.04);
+   var nx=need.filter(function(n){return val[n.ri+"-"+n.c]===undefined})[0];sel=nx?nx.ri+"-"+nx.c:null;draw()}})}
+ sel=need[0].ri+"-"+need[0].c;draw();
+ $("ok").onclick=function(){if(S.done)return;var miss=need.filter(function(n){return val[n.ri+"-"+n.c]===undefined});if(miss.length){tip("Заповни всі порожні клітинки ✍️",false,1600);return}
+  var wrong=need.filter(function(n){return val[n.ri+"-"+n.c]!==n.v});
+  if(wrong.length){wrong.forEach(function(n){var c=field.querySelector('.cell[data-r="'+n.ri+'"][data-c="'+n.c+'"]');c.classList.add("bad")});err(wrong.length===1?"Одна клітинка заповнена неправильно — звір з описом.":"Кілька клітинок заповнено неправильно — звір з описом.")}
+  else{S.done=true;good();[].forEach.call(field.querySelectorAll(".cell"),function(c){if(+c.dataset.r>=0&&+c.dataset.c>0)c.classList.add("ok")});setTimeout(finish,1200)}}}
+/* 5. Знайди помилку */
+function errT(p){var T=p.T;
+ field.innerHTML=head("У таблиці одна помилка. Знайди її!","Порівняй таблицю з описом і торкнись неправильної клітинки")+'<div class="desc">'+T.r.map(function(rw){return line(T,rw)}).join("<br>")+'</div>'+tbl(T,{ck:1,show:function(r,c){return r<0?T.h[c]:(r===p.wr&&c===p.wc?p.wv:T.r[r][c])}});
+ cells(function(r,c,b){if(S.done)return;if(r===p.wr&&c===p.wc){S.done=true;b.classList.add("ok");b.textContent=T.r[r][c];good();tip("Так! Правильно: "+T.r[r][c],false,1800);setTimeout(finish,1500)}else if(r>=0&&c>0){b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err("Тут усе правильно. Звір кожен рядок з описом.")}else err("Помилка — серед даних, а не в заголовках чи назвах.")})}
+/* 6. Порівняй */
+function cmp(p){var Q=p.qs[S.k],T=p.T,k=T.k,vals=T.r.map(function(rw){return rw[k]}),t,ok;
+ if(Q.k==="mx"){t=T.mx;var m=Math.max.apply(null,vals);ok=function(r){return r>=0&&T.r[r][k]===m}}
+ else if(Q.k==="mn"){t=T.mn;var mn=Math.min.apply(null,vals);ok=function(r){return r>=0&&T.r[r][k]===mn}}
+ else{t="Що записано на перетині рядка «"+T.r[Q.ri][0]+"» і стовпця «"+T.h[Q.c]+"»?";ok=function(r,c){return r===Q.ri&&c===Q.c}}
+ field.innerHTML=head("Відповідай за таблицею!",Q.k==="cross"?"Торкнись потрібної клітинки":"Подивись на стовпець «"+T.h[k]+"» і торкнись назви в першому стовпці")+'<div class="prog">Питання '+(S.k+1)+" з "+p.qs.length+'</div><div class="q">'+esc(t)+'</div>'+tbl(T,{ck:1});
+ cells(function(r,c,b){if(S.lock)return;var hit=Q.k==="cross"?ok(r,c):(c===0&&ok(r));if(hit){b.classList.add("ok");good();if(Q.k!=="cross")flash(function(rr,cc){return rr===r&&cc===k});nextQ(p,cmp,1500)}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err(Q.k==="cross"?"Знайди рядок і стовпець — їх перетин і є відповідь.":c!==0?"Торкнись назви в першому стовпці (ліворуч).":"Порівняй числа в стовпці «"+T.h[k]+"».")}})}
+/* 7. Заголовки */
+function headT(p){var T=p.T,slots=[null,null,null];
+ field.innerHTML=head("Добери заголовки до стовпців!","Торкайся заголовків по черзі: перший стовпець, другий, третій. Торкнись заголовка в таблиці, щоб прибрати")+'<div id="tb"></div><div class="chips" id="ch"></div><div class="row"><button class="btn g" id="ok" type="button">✔ Перевірити</button></div>';
+ function draw(){$("tb").innerHTML=tbl(T,{ck:1,ph:"🏷️ ?",show:function(r,c){return r<0?(slots[c]===null?"":p.chips[slots[c]]):T.r[r][c]}});
+  [].forEach.call(field.querySelectorAll(".cell.ck"),function(b){var r=+b.dataset.r,c=+b.dataset.c;if(r>=0){b.classList.remove("ck");b.disabled=true;return}b.onclick=function(){slots[c]=null;draw()}});
+  $("ch").innerHTML=p.chips.map(function(v,i){var u=slots.indexOf(i)>=0;return'<button class="chip'+(u?" used":"")+'" type="button" data-i="'+i+'"'+(u?" disabled":"")+'>'+esc(v)+'</button>'}).join("");
+  [].forEach.call($("ch").querySelectorAll("[data-i]"),function(b){b.onclick=function(){var e=slots.indexOf(null);if(e<0){tip("Усі заголовки вже на місцях. Торкнись заголовка в таблиці, щоб замінити.",false,2200);return}slots[e]=+b.dataset.i;beep(520,.04);draw()}})}
+ draw();
+ $("ok").onclick=function(){if(S.done)return;if(slots.indexOf(null)>=0){tip("Постав усі три заголовки 🏷️",false,1500);return}
+  var wrong=[0,1,2].filter(function(c){return p.chips[slots[c]]!==T.h[c]});
+  if(wrong.length){wrong.forEach(function(c){field.querySelector('.cell[data-r="-1"][data-c="'+c+'"]').classList.add("bad")});err("Подивись, що записано в стовпці під заголовком — чи пасує він?")}
+  else{S.done=true;good();[0,1,2].forEach(function(c){field.querySelector('.cell[data-r="-1"][data-c="'+c+'"]').classList.add("ok")});setTimeout(finish,1200)}}}
+/* 8. Впорядкуй */
+function sortT(p){var T=p.T,k=T.k,order=T.r.map(function(_,i){return i}).sort(function(a,b){return p.asc?T.r[a][k]-T.r[b][k]:T.r[b][k]-T.r[a][k]}),done=[];
+ field.innerHTML=head("Впорядкуй рядки таблиці!","Торкайся назв у першому стовпці по черзі")+'<div class="q">За стовпцем «'+esc(T.h[k])+'»: '+(p.asc?"від найменшого до найбільшого ⬆️":"від найбільшого до найменшого ⬇️")+'</div>'+tbl(T,{ck:1})+'<div class="row"><button class="btn w sm" id="rs" type="button">↺ Почати знову</button></div>';
+ cells(function(r,c,b){if(S.done||r<0)return;if(c!==0){tip("Торкайся назв у першому стовпці ⬅️",false,1600);return}if(done.indexOf(r)>=0)return;
+  if(order[done.length]===r){done.push(r);b.innerHTML='<span class="n">'+done.length+'</span>'+esc(T.r[r][0]);b.classList.add("ok");beep(480+done.length*90,.07);if(done.length===T.r.length){S.done=true;good();setTimeout(finish,1300)}}
+  else{b.classList.remove("bad");void b.offsetWidth;b.classList.add("bad");err("Порівняй числа в стовпці «"+T.h[k]+"».")}});
+ $("rs").onclick=function(){if(!S.done)sortT(p)}}
+/* 9. Обчисли */
+function calc(p){var Q=p.qs[S.k],T=p.T,k=T.k,ans,t,v="";
+ if(Q.k==="sum"){ans=T.r.reduce(function(a,rw){return a+rw[k]},0);t="Порахуй суму всіх чисел у стовпці «"+T.h[k]+"»."}
+ else if(Q.k==="diff"){var A=T.r[Q.a],B=T.r[Q.b];if(A[k]<B[k]){var x=A;A=B;B=x}ans=A[k]-B[k];t="На скільки у «"+A[0]+"» більше, ніж у «"+B[0]+"» (стовпець «"+T.h[k]+"»)?"}
+ else{ans=T.r.length;t="Скільки рядків із даними в таблиці (без заголовків)?"}
+ if(ans===0){ans=T.r.length;t="Скільки рядків із даними в таблиці (без заголовків)?";Q.k="count"}
+ field.innerHTML=head("Обчисли за таблицею!","Набери відповідь на кнопках і натисни ✔")+'<div class="prog">Питання '+(S.k+1)+" з "+p.qs.length+'</div><div class="q">'+esc(t)+'</div>'+tbl(T,{})+'<div class="ans" id="an">?</div><div class="kp">'+[1,2,3,4,5,6,7,8,9,0].map(function(d){return'<button type="button" data-d="'+d+'">'+d+'</button>'}).join("")+'</div><div class="row"><button class="btn w sm" id="bs" type="button">⌫ Стерти</button><button class="btn g" id="ok" type="button">✔ Перевірити</button></div>';
+ if(Q.k!=="count")flash(function(r,c){return c===k&&r>=0});
+ function upd(){$("an").textContent=v||"?"}
+ [].forEach.call(field.querySelectorAll("[data-d]"),function(b){b.onclick=function(){if(S.lock||v.length>=3)return;v+=b.dataset.d;beep(500,.03);upd()}});$("bs").onclick=function(){v=v.slice(0,-1);upd()};
+ $("ok").onclick=function(){if(S.lock||!v)return;if(+v===ans){good();$("an").style.background="#2B8A3E";nextQ(p,calc)}else{err(Q.k==="sum"?"Додай усі числа стовпця ще раз уважно.":Q.k==="diff"?"Від більшого числа відніми менше.":"Порахуй рядки під заголовками.");v="";upd()}}}
+/* РЕЗУЛЬТАТ, МЕНЮ */
+var FACTS={find:"Щоб знайти дані, шукай рядок (горизонтально) і стовпець (вертикально) — на їх перетині клітинка з відповіддю.",parts:"Таблиця складається з рядків ➡️, стовпців ⬇️ і клітинок 🔲. Верхній рядок — заголовки.",gap:"Таблиця — інформаційна модель: дані в ній стоять у рядках і стовпцях.",build:"Як створити таблицю: обрати об’єкти, придумати заголовки, вписати дані й перевірити.",err:"Дані в таблиці мають точно відповідати об’єктам — інакше модель неправильна.",cmp:"У таблиці легко порівнювати: досить подивитися на один стовпець.",head:"Заголовки пояснюють, що записано в кожному стовпці.",sort:"Впорядкована таблиця допомагає швидко знайти найбільше й найменше.",calc:"За таблицею можна обчислювати: додавати, віднімати, рахувати рядки."};
+function finish(){$("tip").hidden=true;var st=S.err===0?3:S.err<=2?2:1,key=S.L+"-"+S.s;if(st>(best[key]||0)){best[key]=st;try{localStorage.setItem("fi_mt",JSON.stringify(best))}catch(_){}}
+ var s3="";for(var k=0;k<3;k++)s3+=k<st?"★":"☆";var L=S.L,s=S.s;
+ var nxt=s<14?'<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>':(L<2?'<button class="btn" id="nx" type="button">Далі → '+LV[L+1].n+' рівень</button>':'');
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st===3?"Чудово! Без жодної помилки! 🎉":st===2?"Молодець! 👏":"Готово! Наступного разу — уважніше")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><p class="fact">💡 '+FACTS[S.p.ty]+'</p><p class="note">Помилок: '+S.err+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden=false;if($("nx"))$("nx").onclick=function(){if(s<14)start(L,s+1);else start(L+1,0)};$("rp").onclick=function(){start(L,s)};$("mn").onclick=function(){menu(L)};($("nx")||$("rp")).focus({preventScroll:true})}
+function menu(tab){S=null;$("lvN").textContent="";$("tip").hidden=true;if(tab!=null)curTab=tab;
+ var tabs=LV.map(function(l,i){var n=0;for(var s=0;s<15;s++)n+=best[i+"-"+s]||0;return'<button class="tab" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'">'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></button>'}).join("");
+ var lv="";for(var s=0;s<15;s++){var t=TYN[P(curTab,s).ty],b=best[curTab+"-"+s]||0,st="";for(var k=0;k<3;k++)st+=k<b?"★":"☆";lv+='<button class="lvb'+(b?" done":"")+'" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+': '+t[1]+'"><span><span class="emo" aria-hidden="true">'+t[0]+'</span> '+(s+1)+'</span><span class="ty">'+t[1]+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'}
+ var nx=0;while(nx<14&&best[curTab+"-"+nx])nx++;
+ ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh">Майстерня таблиць</h1><p>Таблиця — інформаційна модель, де дані стоять у рядках і стовпцях.</p><div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden=false;[].forEach.call(ov.querySelectorAll("[data-t]"),function(b){b.onclick=function(){menu(+b.dataset.t)}});[].forEach.call(ov.querySelectorAll("[data-s]"),function(b){b.onclick=function(){start(curTab,+b.dataset.s)}});$("go").onclick=function(){start(curTab,nx)};$("ab").onclick=intro;$("go").focus({preventScroll:true})}
+function intro(){S=null;ov.innerHTML='<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">📊 Майстерня таблиць</h1><p>Практична робота до уроку «Інформаційні моделі у вигляді таблиць» · 4 клас</p><div class="info">'+
+ '<div class="ib"><h2>🎯 Мета</h2><p>Навчитися читати, заповнювати й створювати таблиці — інформаційні моделі, де дані стоять у рядках і стовпцях.</p></div>'+
+ '<div class="ib"><h2>🧠 Які навички тренуються</h2><ul><li>Частини таблиці: рядок ➡️, стовпець ⬇️, клітинка 🔲, заголовки 🏷️</li><li>Пошук даних на перетині рядка й стовпця</li><li>Заповнення таблиці за описом і пошук помилок</li><li>Порівняння, впорядкування й обчислення за таблицею</li></ul></div>'+
+ '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">9–10 років</span><span class="age">4 клас</span></p><ul style="margin-top:8px"><li><b>Легкий</b>: знайди в таблиці, частини таблиці, заповни пропуск</li><li><b>Середній</b>: заповни таблицю за описом, знайди помилку, порівняй</li><li><b>Складний</b>: добери заголовки, впорядкуй рядки, обчисли</li></ul><p style="margin-top:8px">У кожному рівні 15 завдань. Зірки — за точність.</p></div>'+
+ '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до завдань →</button></div></div>';ov.hidden=false;$("toL").onclick=function(){menu()};$("toL").focus({preventScroll:true})}
+$("menuB").onclick=function(){menu()};
+window.MT={start:start,P:P,st:function(){return S&&{err:S.err,done:S.done,k:S.k,ty:S.p.ty}}};
+intro();
+})();
+</script>
+</body>
+</html>
