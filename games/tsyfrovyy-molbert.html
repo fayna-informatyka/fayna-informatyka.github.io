@@ -279,8 +279,17 @@ function shapePath(ctx,a,b,kind){var x0=Math.min(a[0],b[0]),y0=Math.min(a[1],b[1
 function preview(a,b){O.clearRect(0,0,W,H);var c=col();O.strokeStyle=O.fillStyle=c;O.lineWidth=S.size;O.lineCap=O.lineJoin="round";
  var pr=[[a,b]];if(S.mirror)pr.push([mx(a),mx(b)]);
  pr.forEach(function(q){if(S.tool==="line"){O.beginPath();O.moveTo(q[0][0],q[0][1]);O.lineTo(q[1][0],q[1][1]);O.stroke()}else{shapePath(O,q[0],q[1],S.shape);if(S.sfill)O.fill();else O.stroke()}})}
+/* Емодзі-штамп малюємо через окреме полотно: шрифт 120px (без обрізання великих емодзі,
+   як ❤️ чи ❄️ у Chrome на Mac), без знака-варіанта U+FE0F, і обрізаємо порожні краї */
+var EMC={};
+function emojiImg(e){if(EMC[e])return EMC[e];var F=120,W=300,c=document.createElement("canvas");c.width=W;c.height=W;var g=c.getContext("2d");
+ g.font=F+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign="left";g.textBaseline="middle";
+ var t=e.replace(/\uFE0F/g,"");g.fillText(t,60,W/2);var m=g.measureText(t);if(m.width<F*.7){g.clearRect(0,0,W,W);g.fillText(e,60,W/2)}
+ var d=g.getImageData(0,0,W,W).data,x0=W,y0=W,x1=-1,y1=-1;for(var y=0;y<W;y++)for(var x=0;x<W;x++)if(d[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0){EMC[e]={c:c,x:0,y:0,w:W,h:W};return EMC[e]}
+ EMC[e]={c:c,x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};return EMC[e]}
 function stampAt(p){var s=S.stamp,z=S.ssize;D.save();D.globalAlpha=S.alpha;
- var put=function(q){if(s.e){D.font=z+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';D.textAlign="center";D.textBaseline="middle";D.fillText(s.e,q[0],q[1]+z*.04)}
+ var put=function(q){if(s.e){var im=emojiImg(s.e),k=z/Math.max(im.w,im.h),w=im.w*k,h=im.h*k;D.drawImage(im.c,im.x,im.y,im.w,im.h,q[0]-w/2,q[1]-h/2,w,h)}
   else{D.save();D.translate(q[0]-z/2,q[1]-z/2);D.scale(z/100,z/100);D.fillStyle=col();D.fill(P2D[s.sh]);D.restore()}};
  put(p);if(S.mirror)put(mx(p));D.restore()}
 /* лише один дотик: поки один палець малює, інші ігноруються */
