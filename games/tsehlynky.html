@@ -124,7 +124,7 @@
 <div id="toast" hidden></div>
 
 <script type="module">
-import { BrickWorld, mountCatalog, PALETTE, getPart, setLanguage, thumbnail } from './brick-library.js?v=2';
+import { BrickWorld, mountCatalog, PALETTE, getPart, setLanguage, thumbnail } from './brick-library.js?v=3';
 
 // Мова: з адреси (?lang=en) або з останнього вибору на цьому пристрої
 let LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'uk';
@@ -310,6 +310,8 @@ window.addEventListener('pointermove', e => {
   if (d.type === 'click') return;
   if (!d.active) {
     if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    // Пальцем у каталозі: вгору-вниз — гортаємо список, убік — тягнемо деталь на поле
+    if (d.type === 'catalog' && e.pointerType !== 'mouse' && Math.abs(e.clientY - d.sy) > Math.abs(e.clientX - d.sx)) { state.drag = null; return; }
     d.active = true;
     world.controls.enabled = false;
     if (d.type === 'move') {

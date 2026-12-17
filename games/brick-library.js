@@ -25,6 +25,8 @@ export const CATEGORIES = [
   { id: 'deco', name: 'Декор' },
   { id: 'people', name: 'Люди й тварини' },
   { id: 'light', name: 'Скло й світло' },
+  { id: 'home', name: 'Дім і меблі' },
+  { id: 'roof', name: 'Дах' },
 ];
 
 // Спільна геометрія шипів (не видаляється, тому не диспоузиться)
@@ -289,6 +291,21 @@ const door = (P) => {
   P.box(1.1, H * 0.36, 0.06, 0, H * 0.7, 0.5, { shade: 0.85 });
   P.sph(0.09, 0.4, H * 0.45, 0.6, { color: ACC.gold, clearcoat: 1, roughness: 0.2 });
   P.studs(cells(2, 1), H);
+};
+
+// Великі двостулкові двері w×1, висота hs третин цегли
+const bigDoor = (w, hs) => (P) => {
+  const H = hs * UNIT, fw = 0.35, top = 0.45;
+  const leafW = (w - 2 * fw - 0.08) / 2, leafH = H - top - 0.04;
+  P.box(w - 0.04, H, 1 - 0.04, 0, H / 2, 0);                       // рама
+  for (const sx of [-1, 1]) {
+    const cx = sx * (leafW / 2 + 0.04);
+    P.box(leafW, leafH, 0.08, cx, leafH / 2 + 0.02, 0.5, { shade: 0.82 });       // стулка
+    P.box(leafW * 0.72, leafH * 0.34, 0.06, cx, leafH * 0.25, 0.56, { shade: 0.7 });
+    P.box(leafW * 0.72, leafH * 0.34, 0.06, cx, leafH * 0.68, 0.56, { shade: 0.7 });
+    P.sph(0.13, sx * 0.22, leafH * 0.48, 0.64, { color: ACC.gold, clearcoat: 1, roughness: 0.2 });
+  }
+  P.studs(cells(w, 1), H);
 };
 
 const chimney = (P) => {
@@ -692,6 +709,157 @@ const turtle = (P) => {
 
 // ---------- Опис деталей ----------
 const cells4 = CELLS4;
+
+// ---------- Великі фігурки: та сама людинка, удвічі більша, на пластині 2×2 ----------
+const big = (fn, k = 2) => (P) => {
+  baseTile(P, 2, 2);
+  const Y = (y) => UNIT + (y - UNIT) * k;
+  const S = {
+    box(w, h, d, x, y, z, o = {}) {
+      if (h === UNIT && Math.abs(y - UNIT / 2) < 1e-6 && w > 0.9) return;   // стара пластина 1×1 — пропускаємо
+      return P.box(w * k, h * k, d * k, x * k, Y(y), z * k, o);
+    },
+    cyl(rt, rb, h, x, y, z, o) { return P.cyl(rt * k, rb * k, h * k, x * k, Y(y), z * k, o); },
+    sph(r, x, y, z, o) { return P.sph(r * k, x * k, Y(y), z * k, o); },
+    cone(r, h, x, y, z, o) { return P.cone(r * k, h * k, x * k, Y(y), z * k, o); },
+    put(g, x, y, z, o = {}) { g.scale(k, k, k); return P.put(g, x * k, Y(y), z * k, o); },
+    studs() {},
+  };
+  fn(S);
+};
+
+// ---------- Дім і меблі ----------
+const WOOD = 0x8d6e63, SCREEN = 0x1565c0, METAL = 0xb0bec5;
+const table = (P) => {
+  const H = 6 * UNIT, T = 0.22;
+  P.box(4 - 0.04, T, 2 - 0.04, 0, H - T / 2, 0);
+  for (const [x, z] of [[-1.7, -0.7], [1.7, -0.7], [-1.7, 0.7], [1.7, 0.7]]) P.box(0.24, H - T, 0.24, x, (H - T) / 2, z, { shade: 0.8 });
+  P.studs(cells(4, 2), H);
+};
+const computer = (P) => {
+  P.box(2 - 0.04, UNIT, 2 - 0.04, 0, UNIT / 2, 0, { color: WOOD, r: 0.04 });
+  const b = UNIT;
+  P.box(0.5, 0.06, 0.4, 0, b + 0.03, -0.45, { color: ACC.dgray });                 // підставка
+  P.box(0.12, 0.5, 0.1, 0, b + 0.3, -0.5, { color: ACC.dgray });
+  P.box(1.8, 1.1, 0.12, 0, b + 1.05, -0.5);                                          // монітор (основний колір)
+  P.box(1.62, 0.92, 0.04, 0, b + 1.07, -0.43, { color: SCREEN, glow: true, r: 0.015 });
+  P.box(0.5, 0.08, 0.02, -0.4, b + 1.3, -0.405, { color: 0xffffff, r: 0.01 });      // «вікна» на екрані
+  P.box(0.7, 0.3, 0.02, 0.2, b + 0.95, -0.405, { color: 0x90caf9, r: 0.01 });
+  P.box(1.3, 0.06, 0.45, -0.15, b + 0.03, 0.4, { color: ACC.white, r: 0.02 });       // клавіатура
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) P.box(0.12, 0.03, 0.1, -0.72 + c * 0.15, b + 0.075, 0.27 + r * 0.13, { color: ACC.gray, r: 0.01 });
+  P.box(0.2, 0.07, 0.3, 0.75, b + 0.035, 0.4, { color: ACC.white, r: 0.03 });        // мишка
+};
+const tv = (P) => {
+  const b = UNIT;
+  P.box(4 - 0.04, UNIT, 1 - 0.04, 0, UNIT / 2, 0, { color: WOOD, r: 0.04 });
+  P.box(0.9, 0.08, 0.5, 0, b + 0.04, 0, { color: ACC.dgray });
+  P.box(0.16, 0.5, 0.1, 0, b + 0.3, 0, { color: ACC.dgray });
+  P.box(3.8, 2.2, 0.14, 0, b + 1.6, 0);                                              // корпус (основний колір)
+  P.box(3.56, 1.96, 0.04, 0, b + 1.62, 0.08, { color: 0x4fc3f7, glow: true, r: 0.015 });
+  P.box(3.56, 0.7, 0.02, 0, b + 0.98, 0.1, { color: 0x66bb6a, r: 0.01 });            // «картинка»: пагорби й сонце
+  P.sph(0.28, 1.1, b + 2.1, 0.08, { color: ACC.yellow, glow: true });
+  P.sph(0.05, 1.7, b + 0.6, 0.08, { color: ACC.red, glow: true });
+};
+const fridge = (P) => {
+  const H = 12 * UNIT;
+  P.box(2 - 0.04, H, 2 - 0.04, 0, H / 2, 0);
+  P.box(1.9, 0.04, 0.04, 0, H * 0.66, 0.97, { color: ACC.gray, r: 0.015 });          // щілина між дверцятами
+  P.box(0.1, 0.9, 0.1, 0.72, H * 0.82, 1.02, { color: METAL, r: 0.04 });             // ручки
+  P.box(0.1, 1.3, 0.1, 0.72, H * 0.42, 1.02, { color: METAL, r: 0.04 });
+  P.box(0.4, 0.28, 0.03, -0.45, H * 0.82, 0.98, { color: 0x4fc3f7, glow: true, r: 0.01 }); // табло
+  P.studs(cells(2, 2), H);
+};
+const bed = (P) => {
+  const B = 2 * UNIT;
+  P.box(3 - 0.04, B, 5 - 0.04, 0, B / 2, 0, { color: WOOD });                        // рама
+  P.box(3.3 - 0.4, 1.6, 0.2, 0, 0.8, -2.38, { color: WOOD });                         // спинка в головах
+  P.box(2.8, 0.36, 4.6, 0, B + 0.18, 0.05, { color: ACC.white, r: 0.12 });           // матрац
+  P.box(2.2, 0.26, 0.8, 0, B + 0.48, -1.75, { color: ACC.white, r: 0.12, shade: 0.94 }); // подушка
+  P.box(2.9, 0.16, 3.2, 0, B + 0.42, 0.75, { r: 0.08 });                             // ковдра (основний колір)
+  P.box(0.16, 0.5, 3.2, -1.44, B + 0.2, 0.75, { r: 0.06 });
+  P.box(0.16, 0.5, 3.2, 1.44, B + 0.2, 0.75, { r: 0.06 });
+};
+const fireplace = (P) => {
+  const H = 9 * UNIT;
+  P.box(4 - 0.04, H - 0.3, 2 - 0.04, 0, (H - 0.3) / 2, 0);                            // цегляний корпус
+  for (let r = 1; r < 6; r++) P.box(3.98, 0.03, 0.02, 0, r * (H - 0.3) / 6, 0.99, { color: 0xd7ccc8, r: 0.01 });
+  P.box(2.2, 1.5, 0.1, 0, 0.85, 0.95, { color: 0x212121, r: 0.03 });                 // топка
+  P.box(1.6, 0.16, 0.22, 0, 0.12, 1.05, { color: ACC.brown, r: 0.06 });             // поліна
+  P.cone(0.28, 0.75, -0.45, 0.57, 1.06, { color: ACC.orange, glow: true });         // вогонь
+  P.cone(0.34, 1.0, 0.05, 0.7, 1.08, { color: 0xff5722, glow: true });
+  P.cone(0.24, 0.65, 0.5, 0.52, 1.06, { color: ACC.yellow, glow: true });
+  P.box(4.3, 0.3, 2.3, 0, H - 0.15, 0.1, { color: WOOD });                          // полиця
+  P.studs(cells(4, 2), H, { color: WOOD });
+};
+
+// ---------- Дах ----------
+const SHINGLE = 0x5d4037;
+// Скат w×d: низький край спереду (+z), рівна смужка з 1 рядом шипів ззаду — на неї ставимо наступний скат
+const roofBody = (P, w, d) => {
+  const H = BRICK_H, y0 = 0.14, run = d - 1;
+  P.put(profileX([[0, 0], [d, 0], [d, y0], [1, H], [0, H]], w).translate(-w / 2, 0, -d / 2));
+  P.studs(cells(w, 1).map(([x]) => [x, -d / 2 + 0.5]), H);
+  return { H, y0, run, ang: Math.atan2(H - y0, run), len: Math.hypot(H - y0, run) };
+};
+const onSlope = (s, d, t, lift = 0.03) => {          // точка на схилі: t від 0 (низ) до 1 (верх)
+  const a = t * s.run;
+  return { y: s.y0 + (s.H - s.y0) * t + lift * Math.cos(s.ang), z: d / 2 - a + lift * Math.sin(s.ang) };
+};
+const roofSlope = (w, d) => (P) => {
+  const s = roofBody(P, w, d), n = 4;
+  for (let i = 0; i < n; i++) {
+    const p = onSlope(s, d, (i + 0.5) / n, 0.035);
+    P.box(w - 0.06, 0.06, s.len / n - 0.04, 0, p.y, p.z, { rx: s.ang, shade: 0.82, r: 0.02, roughness: 0.7, clearcoat: 0.1 });
+  }
+};
+const solarRoof = (w, d) => (P) => {
+  const s = roofBody(P, w, d);
+  const p = onSlope(s, d, 0.5, 0.06), L = s.len * 0.86, W = w - 0.4;
+  P.box(W + 0.12, 0.06, L + 0.12, 0, p.y, p.z, { color: METAL, rx: s.ang, r: 0.02 });
+  const q = onSlope(s, d, 0.5, 0.1);
+  P.box(W, 0.04, L, 0, q.y, q.z, { color: 0x0d47a1, rx: s.ang, r: 0.01, roughness: 0.1, clearcoat: 1 });
+  const cols = w * 2, rows = 3, q2 = onSlope(s, d, 0.5, 0.125);
+  for (let c = 1; c < cols; c++) P.box(0.025, 0.02, L, -W / 2 + c * W / cols, q2.y, q2.z, { color: 0x90caf9, rx: s.ang, r: 0.005 });
+  for (let r = 1; r < rows; r++) {
+    const t = 0.5 + (r / rows - 0.5) * 0.86, q3 = onSlope(s, d, t, 0.125);
+    P.box(W, 0.02, 0.025, 0, q3.y, q3.z, { color: 0x90caf9, rx: s.ang, r: 0.005 });
+  }
+};
+const ridge = (w, d) => (P) => {
+  const H = BRICK_H, y0 = 0.14, h = d / 2;
+  P.put(profileX([[0, 0], [d, 0], [d, y0], [h + 0.15, H], [h - 0.15, H], [0, y0]], w).translate(-w / 2, 0, -d / 2));
+  const ang = Math.atan2(H - y0, h - 0.15), len = Math.hypot(H - y0, h - 0.15), n = 3;
+  for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, a = t * (h - 0.15);
+    P.box(w - 0.06, 0.06, len / n - 0.04, 0, y0 + (H - y0) * t + 0.035 * Math.cos(ang), side * (h - a + 0.035 * Math.sin(ang)) ,
+      { rx: side * ang, shade: 0.82, r: 0.02, roughness: 0.7, clearcoat: 0.1 });
+  }
+  P.box(w - 0.02, 0.16, 0.36, 0, H + 0.02, 0, { shade: 0.7, r: 0.06 });             // коник
+};
+const solarPanel = (P) => {
+  P.box(2 - 0.04, UNIT, 2 - 0.04, 0, UNIT / 2, 0, { r: 0.04 });
+  const b = UNIT, ang = 0.55, c = Math.cos(ang), sn = Math.sin(ang);
+  P.box(0.12, 0.9, 0.12, -0.7, b + 0.45, -0.55, { color: METAL });
+  P.box(0.12, 0.9, 0.12, 0.7, b + 0.45, -0.55, { color: METAL });
+  P.box(0.12, 0.2, 0.12, -0.7, b + 0.1, 0.55, { color: METAL });
+  P.box(0.12, 0.2, 0.12, 0.7, b + 0.1, 0.55, { color: METAL });
+  const y = b + 0.6;
+  P.box(1.94, 0.06, 1.9, 0, y, 0, { color: METAL, rx: ang, r: 0.02 });
+  P.box(1.8, 0.04, 1.76, 0, y + 0.04 * c, 0.04 * sn, { color: 0x0d47a1, rx: ang, r: 0.01, roughness: 0.1, clearcoat: 1 });
+  for (let k = 1; k < 4; k++) P.box(0.025, 0.02, 1.76, -0.9 + k * 0.45, y + 0.065 * c, 0.065 * sn, { color: 0x90caf9, rx: ang, r: 0.005 });
+  for (let k = 1; k < 3; k++) { const t = -0.88 + k * 0.587; P.box(1.8, 0.02, 0.025, 0, y + 0.065 * c - t * sn, 0.065 * sn + t * c, { color: 0x90caf9, rx: ang, r: 0.005 }); }
+};
+const brickChimney = (P) => {
+  const H = 9 * UNIT;
+  P.box(2 - 0.04, H, 2 - 0.04, 0, H / 2, 0);
+  for (let r = 1; r < 9; r++) for (const [sx, sz, w, d] of [[0, 0.99, 1.98, 0.02], [0, -0.99, 1.98, 0.02], [0.99, 0, 0.02, 1.98], [-0.99, 0, 0.02, 1.98]])
+    P.box(w, 0.03, d, sx, r * H / 9, sz, { color: 0xd7ccc8, r: 0.008 });
+  P.box(2.2, 0.22, 2.2, 0, H + 0.11, 0, { color: ACC.dgray, r: 0.05 });
+  P.cyl(0.4, 0.4, 0.3, 0, H + 0.36, 0, { color: 0x212121 });
+  const SM = { color: 0xeceff1, opacity: 0.6, roughness: 0.9 };
+  P.sph(0.32, 0.05, H + 0.8, 0, SM); P.sph(0.42, 0.3, H + 1.35, -0.1, SM); P.sph(0.5, 0.65, H + 2.0, -0.2, SM);
+};
+
 const def = (id, cat, name, w, d, hs, build, o = {}) => ({
   id, cat, name, w, d, hs, build,
   color: o.color ?? ACC.red,
@@ -745,11 +913,28 @@ export const PARTS = [
   def('win21', 'build', 'Вікно 2×1', 2, 1, 6, windowPart(6), { color: ACC.white, kw: ['вікно'] }),
   def('win31', 'build', 'Високе вікно', 2, 1, 9, windowPart(9), { color: ACC.white, kw: ['вікно'] }),
   def('door', 'build', 'Двері', 2, 1, 6, door, { color: ACC.blue, kw: ['двері'] }),
+  def('door5', 'build', 'Великі двері 5×5', 5, 1, 15, bigDoor(5, 15), { color: ACC.brown, kw: ['двері', 'ворота', 'великі'] }),
   def('chimney', 'build', 'Димохід', 1, 1, 12, chimney, { color: ACC.red, kw: ['труба', 'димохід'] }),
   def('fence', 'build', 'Паркан', 4, 1, 6, fence, { color: ACC.brown, kw: ['паркан', 'огорожа'] }),
   def('balcony', 'build', 'Балкон', 4, 2, 6, balcony, { color: ACC.white, kw: ['балкон'] }),
   def('stairs', 'build', 'Сходи', 2, 3, 9, stairs, { kw: ['сходи'] }),
   def('gable', 'build', 'Двосхилий дах', 2, 4, 3, gable, { color: ACC.brown, kw: ['дах'] }),
+
+  // Дім і меблі
+  def('table', 'home', 'Стіл', 4, 2, 6, table, { color: WOOD, kw: ['стіл', 'меблі'] }),
+  def('computer', 'home', 'Комп’ютер', 2, 2, 5, computer, { color: ACC.dgray, kw: ['комп’ютер', 'компютер', 'монітор', 'пк'] }),
+  def('tv', 'home', 'Телевізор', 4, 1, 8, tv, { color: ACC.black, kw: ['телевізор', 'тв', 'екран'] }),
+  def('fridge', 'home', 'Холодильник', 2, 2, 12, fridge, { color: ACC.white, kw: ['холодильник', 'кухня'] }),
+  def('bed', 'home', 'Ліжко', 3, 5, 4, bed, { color: ACC.blue, kw: ['ліжко', 'спальня', 'меблі'] }),
+  def('fireplace', 'home', 'Камін', 4, 2, 9, fireplace, { color: 0xa1452a, kw: ['камін', 'вогонь'] }),
+
+  // Дах
+  def('roof43', 'roof', 'Скат даху 4×3', 4, 3, 3, roofSlope(4, 3), { color: 0xc62828, kw: ['дах', 'скат', 'черепиця'] }),
+  def('roof23', 'roof', 'Скат даху 2×3', 2, 3, 3, roofSlope(2, 3), { color: 0xc62828, kw: ['дах', 'скат', 'черепиця'] }),
+  def('ridge42', 'roof', 'Гребінь даху 4×2', 4, 2, 3, ridge(4, 2), { color: 0xc62828, kw: ['дах', 'гребінь', 'коник'] }),
+  def('solarroof', 'roof', 'Скат із сонячною панеллю', 4, 3, 3, solarRoof(4, 3), { color: 0xc62828, kw: ['сонячна', 'панель', 'дах', 'енергія'] }),
+  def('solar', 'roof', 'Сонячна панель 2×2', 2, 2, 5, solarPanel, { color: ACC.gray, kw: ['сонячна', 'панель', 'енергія'] }),
+  def('chimney2', 'roof', 'Цегляний димар 2×2', 2, 2, 9, brickChimney, { color: 0xa1452a, kw: ['димар', 'димохід', 'труба', 'дим'] }),
 
   // Природа
   def('tree', 'nature', 'Дерево', 2, 2, 9, tree, { color: ACC.green, kw: ['дерево'] }),
@@ -774,11 +959,11 @@ export const PARTS = [
   def('cloud', 'deco', 'Хмаринка', 3, 2, 1, cloud, { color: ACC.white, kw: ['хмара'] }),
   def('cat', 'people', 'Котик', 2, 2, 6, cat, { color: ACC.orange, kw: ['кіт', 'тваринка'] }),
   def('bunny', 'people', 'Зайчик', 2, 2, 6, bunny, { color: ACC.white, kw: ['заєць', 'тваринка'] }),
-  def('figure', 'people', 'Фігурка', 1, 1, 6, figure, { color: ACC.blue, kw: ['людинка', 'фігурка'] }),
-  def('girl', 'people', 'Дівчинка', 1, 1, 6, girl, { color: ACC.pink, kw: ['людинка', 'дівчинка'] }),
-  def('boy', 'people', 'Хлопчик у кепці', 1, 1, 6, boy, { color: ACC.red, kw: ['людинка', 'хлопчик'] }),
-  def('astronaut', 'people', 'Космонавт', 1, 1, 6, astronaut, { color: ACC.white, kw: ['космонавт', 'людинка'] }),
-  def('robotfig', 'people', 'Робот', 1, 1, 6, robotFig, { color: ACC.blue, kw: ['робот'] }),
+  def('figure', 'people', 'Фігурка', 2, 2, 12, big(figure), { color: ACC.blue, kw: ['людинка', 'фігурка'] }),
+  def('girl', 'people', 'Дівчинка', 2, 2, 12, big(girl), { color: ACC.pink, kw: ['людинка', 'дівчинка'] }),
+  def('boy', 'people', 'Хлопчик у кепці', 2, 2, 12, big(boy), { color: ACC.red, kw: ['людинка', 'хлопчик'] }),
+  def('astronaut', 'people', 'Космонавт', 2, 2, 12, big(astronaut), { color: ACC.white, kw: ['космонавт', 'людинка'] }),
+  def('robotfig', 'people', 'Робот', 2, 2, 12, big(robotFig), { color: ACC.blue, kw: ['робот'] }),
   def('dog', 'people', 'Песик', 2, 2, 6, dog, { color: 0xa1887f, kw: ['собака', 'пес', 'тваринка'] }),
   def('bird', 'people', 'Пташка', 1, 1, 6, bird, { color: ACC.blue, kw: ['птах', 'пташка', 'тваринка'] }),
   def('fish', 'people', 'Рибка', 2, 2, 3, fish, { color: ACC.orange, kw: ['риба', 'рибка', 'тваринка'] }),
@@ -806,7 +991,7 @@ const EN_NAMES = {
   slope1x2: 'Slope 1×2', slope2x2: 'Slope 2×2', slope2x4: 'Slope 2×4', arch: 'Arch 4×1',
   col1: 'Column 1×1', col2: 'Column 2×2', cyl2: 'Cylinder 2×2', cyl1: 'Cylinder 1×1',
   half: 'Half-round 4×2', step: 'Step 2×4',
-  win21: 'Window 2×1', win31: 'Tall window', door: 'Door', chimney: 'Chimney', fence: 'Fence',
+  win21: 'Window 2×1', win31: 'Tall window', door: 'Door', door5: 'Big door 5×5', table: 'Table', computer: 'Computer', tv: 'TV', fridge: 'Fridge', bed: 'Bed', fireplace: 'Fireplace', roof43: 'Roof slope 4×3', roof23: 'Roof slope 2×3', ridge42: 'Roof ridge 4×2', solarroof: 'Solar roof slope', solar: 'Solar panel 2×2', chimney2: 'Brick chimney 2×2', chimney: 'Chimney', fence: 'Fence',
   balcony: 'Balcony', stairs: 'Stairs', gable: 'Gable roof',
   tree: 'Tree', bush: 'Bush', flower: 'Flower', grass: 'Grass', rock: 'Rock', palm: 'Palm tree', spruce: 'Spruce',
   wheel: 'Wheel', car: 'Car', plane: 'Airplane', ship: 'Ship', rocket: 'Rocket',
@@ -821,7 +1006,7 @@ const EN_NAMES = {
 };
 const EN_CATS = {
   base: 'Basic bricks', special: 'Special parts', build: 'Buildings', nature: 'Nature', transport: 'Vehicles', deco: 'Decor',
-  people: 'People & animals', light: 'Glass & light',
+  people: 'People & animals', light: 'Glass & light', home: 'Home & furniture', roof: 'Roof',
 };
 const UI_EN = { all: 'All', search: 'Search parts' };
 const UI_UK = { all: 'Усі', search: 'Пошук деталей' };
@@ -928,7 +1113,7 @@ const CATALOG_CSS = `
 .bl-tab{border:0;border-radius:12px;padding:8px 10px;min-height:40px;background:#e3f2fd;color:#0d47a1;font-size:14px;font-weight:700;cursor:pointer}
 .bl-tab.on{background:#1e88e5;color:#fff}
 .bl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.bl-item{border:3px solid transparent;border-radius:14px;background:#f5faff;padding:3px 3px 4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;display:flex;flex-direction:column;align-items:center;gap:1px}
+.bl-item{border:3px solid transparent;border-radius:14px;background:#f5faff;padding:3px 3px 4px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;display:flex;flex-direction:column;align-items:center;gap:1px}
 .bl-item:hover{background:#e3f2fd}
 .bl-item.on{border-color:#ff9800;background:#fff3e0}
 .bl-item img{width:100%;aspect-ratio:1;display:block;pointer-events:none}
