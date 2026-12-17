@@ -2514,7 +2514,7 @@ function profilesOnBoot() {
   else if (nickProblem(curProfile().nick)) renameModal();
   else maybeIntro();
 }
-try { const l = localStorage.getItem('misto-klyche-lang'); if (l === 'en' || l === 'uk') LANG = l; } catch (e) { }
+LANG = 'uk';   // «Місто кличе» поки лише українською (англійської версії немає)
 function applyStatic() {
   document.documentElement.lang = LANG; document.title = t('title');
   document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
