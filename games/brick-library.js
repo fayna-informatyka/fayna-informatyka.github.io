@@ -918,7 +918,7 @@ export const PARTS = [
   def('fence', 'build', 'Паркан', 4, 1, 6, fence, { color: ACC.brown, kw: ['паркан', 'огорожа'] }),
   def('balcony', 'build', 'Балкон', 4, 2, 6, balcony, { color: ACC.white, kw: ['балкон'] }),
   def('stairs', 'build', 'Сходи', 2, 3, 9, stairs, { kw: ['сходи'] }),
-  def('gable', 'build', 'Двосхилий дах', 2, 4, 3, gable, { color: ACC.brown, kw: ['дах'] }),
+  def('gable', 'build', 'Двосхилий дах', 2, 4, 3, gable(2, 4), { color: ACC.brown, kw: ['дах'] }),
 
   // Дім і меблі
   def('table', 'home', 'Стіл', 4, 2, 6, table, { color: WOOD, kw: ['стіл', 'меблі'] }),
