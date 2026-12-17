@@ -1055,7 +1055,7 @@ const I18N = {
   en: {
     title: 'Return Code', h1: 'Return <em>Code</em>', menuAria: 'Level menu', level: 'Level', tick: 'Tick', gotIt: 'Got it', programAria: 'Astronaut’s program', clear: 'Clear',
     eyebrow: 'Sea of Tranquility · Call sign Engineer-01', lede: 'An astronaut is stranded on the Moon. Program the route, collect 100 parts for a new rocket and bring the astronaut back to Earth.',
-    saved: 'Progress is saved in this browser', reset: 'Reset progress', loadingH: 'Building the Moon', loadingP: 'Generating regolith and a starry sky…',
+    saved: 'Progress is saved in this browser', reset: 'Reset progress', loadingH: 'Building the city', loadingP: 'Laying streets and planting trees…',
     noWebgl: 'This browser doesn’t support WebGL, so the 3D scene can’t start.', bootFail: 'The 3D scene couldn’t start: ',
     seeking: p => `Looking for: ${p}`, mainLabel: 'MAIN', editMain: 'Edit the main program', editFn: f => 'Edit function ' + f, remove: ', remove', emptySlot: 'Empty slot',
     stop: 'Stop', run: 'Run', emptyProg: 'First add commands to the main program. Tap the buttons below.',
@@ -2514,7 +2514,7 @@ function profilesOnBoot() {
   else if (nickProblem(curProfile().nick)) renameModal();
   else maybeIntro();
 }
-try { const l = localStorage.getItem('moon-builder-lang'); if (l === 'en' || l === 'uk') LANG = l; } catch (e) { }
+try { const l = localStorage.getItem('misto-klyche-lang'); if (l === 'en' || l === 'uk') LANG = l; } catch (e) { }
 function applyStatic() {
   document.documentElement.lang = LANG; document.title = t('title');
   document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
@@ -2527,7 +2527,7 @@ function applyStatic() {
 }
 function setLang(l) {
   if (l === LANG) return; LANG = l;
-  try { localStorage.setItem('moon-builder-lang', l); } catch (e) { }
+  try { localStorage.setItem('misto-klyche-lang', l); } catch (e) { }
   applyStatic();
   if (screen === 'menu') renderMenu();
   if (level && screen === 'game') { hud(); renderProgram(); if (!$('toast').hidden) toast(HINT(level.n) || t('levelIntro', partName(level.n))); }
