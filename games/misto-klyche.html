@@ -272,6 +272,13 @@ h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 22px rgba(98,227,255,.
 .card input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(6,10,20,.7);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;font-weight:700;outline:none}
 .card input:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(98,227,255,.18)}
 .card input.mono{font-family:ui-monospace,"DejaVu Sans Mono",monospace;letter-spacing:.06em;text-transform:uppercase}
+.pwrap{position:relative;display:block}
+.pwrap input{width:100%;padding-right:48px!important;box-sizing:border-box}
+.pwrap input[type=password]{letter-spacing:.25em}
+.peye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
+.peye:hover,.peye:focus-visible{color:var(--ink);background:rgba(255,255,255,.08);outline:none}
+.peye svg{width:22px;height:22px}
+.peye .slash{display:none}.peye.on .slash{display:block}
 .nickrow{display:flex;gap:8px}.nickrow input{flex:1;min-width:0}.dice{width:44px;flex:none;padding:0;font-size:20px}
 .hintline{font-size:12.5px!important;color:var(--muted)!important}
 .err{color:#ff8a9b!important;font-size:13px!important;font-weight:700;min-height:1.2em}
@@ -2324,7 +2331,7 @@ function whoModal(err = '', nickPre = '') {
   const teacher = OPEN_ALL || DEMO_DONE;
   modal(`<h2>Вхід у «Місто кличе»</h2><p>Друга частина відкривається тим, хто зібрав 150 зірок у «Коді повернення». Введи свій нікнейм із першої частини і пароль, який дав учитель.</p>
     <label class="fld"><span>Нікнейм</span><input id="nickNew" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(nickPre)}" placeholder="Твій нікнейм"></label>
-    <label class="fld"><span>Пароль від учителя</span><input id="passIn" class="mono" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Наприклад: КОМЕТА-4827"></label>
+    <div class="fld"><label for="passIn">Пароль від учителя</label><span class="pwrap"><input id="passIn" type="password" class="mono" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Пароль від учителя"><button type="button" class="peye" id="passEye" aria-label="Показати пароль" aria-pressed="false" title="Показати пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
     <p class="err" id="err" role="alert">${err}</p>`,
     [...(teacher ? [{ label: 'Переглянути як учитель', fn: playAsGuest }] : []),
      { label: 'Увійти', primary: true, check: () => {
@@ -2332,6 +2339,13 @@ function whoModal(err = '', nickPre = '') {
          if (!$('passIn').value.trim()) { $('err').textContent = 'Введи пароль від учителя.'; $('passIn').focus(); return false; }
          return true;
        }, fn: () => login2($('nickNew').value.trim(), $('passIn').value) }]);
+  $('passEye').addEventListener('click', () => {   // eye: show / hide the password
+    const inp = $('passIn'), show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $('passEye').classList.toggle('on', show); $('passEye').setAttribute('aria-pressed', String(show));
+    const t = show ? 'Сховати пароль' : 'Показати пароль'; $('passEye').setAttribute('aria-label', t); $('passEye').title = t;
+    inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n);
+  });
   for (const id of ['nickNew', 'passIn']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') document.querySelector('#card .primary')?.click(); });
   setTimeout(() => (nickPre ? $('passIn') : $('nickNew'))?.focus(), 50);
 }
