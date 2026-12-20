@@ -180,6 +180,10 @@ h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 22px rgba(98,227,255,.
 .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--neon),#a7f3ff);box-shadow:0 0 12px var(--neon);transition:width .6s}
 #ptext{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 #ptext b{color:var(--ink)}
+.p2goal{margin-top:10px;display:block;line-height:1.45;padding:9px 12px;border-radius:12px;background:rgba(92,225,230,.08);border:1px solid rgba(92,225,230,.28);font-size:14px;color:var(--muted)}
+.p2goal b{color:var(--ink);font-variant-numeric:tabular-nums}
+.p2goal .st{color:#ffd166}
+.p2goal.open{background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.5);color:var(--ink)}
 .big{height:52px;font-size:15px;width:100%}
 .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .stab{padding:8px 4px;border-radius:12px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(13,19,33,.6)}
@@ -352,6 +356,7 @@ h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 22px rgba(98,227,255,.
       <h1 data-i18n-html="h1">Код <em>повернення</em></h1>
       <p class="lede" data-i18n="lede">Космонавт застряг на Місяці. Програмуй його маршрут, збери 100 деталей нової ракети й поверни його на Землю.</p>
       <div class="progress"><div class="pbar"><i id="pfill"></i></div><span id="ptext"></span></div>
+      <div class="p2goal" id="p2goal"></div>
       <div class="cta"><button id="btnContinue" class="primary big"></button><button id="btnBoard" class="ghost big lbbtn"><span aria-hidden="true">🏆</span><span data-i18n="boardBtn">Дошка лідерів</span></button></div>
       <div class="stages" id="stageTabs"></div>
       <div class="stageinfo" id="stageInfo"></div>
@@ -827,6 +832,7 @@ const I18N = {
     finP: 'Усі запчастини на місці. Двигуни на кристалах-паливі вивели ракету з поверхні Місяця, і космонавт повертається додому.',
     summary: 'Підсумок', starsTotal: x => `Зірок зібрано: ${x} з 300`, toMenu: 'До меню',
     levelIntro: p => `Деталь цього рівня: <b>${p}</b>. Збери всі її частини, щоб дізнатися, навіщо вона ракеті.`,
+    p2goal: s => `🌍 До місії на Землі: <b>${s} / 150</b> <span class="st">★</span>`, p2open: '🌍 <b>Місія на Землі відкрита!</b> Попроси в учителя пароль до гри «Код повернення 2».',
     partsCount: d => `<b>${d}</b> / 100 деталей`, watchLaunch: 'Переглянути запуск ще раз', cont: n => `Продовжити · Рівень ${n}`, startMission: 'Почати місію',
     stage: 'Етап', goal: 'Мета', gameplay: 'Геймплей', reward: 'Нагорода', showAssembly: 'Показати збирання етапу',
     lvDone: d => `, пройдено, зірок ${d}`, lvLocked: ', закрито', resetQ: 'Скинути прогрес?', resetP: 'Усі пройдені рівні, зірки й зібрані деталі ракети цього гравця буде видалено з цього пристрою.',
@@ -876,6 +882,7 @@ const I18N = {
     finP: 'Every part is in place. Engines running on fuel crystals lifted the rocket off the Moon, and the astronaut is on the way home.',
     summary: 'Summary', starsTotal: x => `Stars earned: ${x} of 300`, toMenu: 'Back to menu',
     levelIntro: p => `This level’s part: <b>${p}</b>. Collect all its pieces to find out why the rocket needs it.`,
+    p2goal: s => `🌍 To the Earth mission: <b>${s} / 150</b> <span class="st">★</span>`, p2open: '🌍 <b>The Earth mission is open!</b> Ask your teacher for the password to “Code of Return 2”.',
     partsCount: d => `<b>${d}</b> / 100 parts`, watchLaunch: 'Watch the launch again', cont: n => `Continue · Level ${n}`, startMission: 'Start mission',
     stage: 'Stage', goal: 'Goal', gameplay: 'Gameplay', reward: 'Reward', showAssembly: 'Show stage assembly',
     lvDone: d => `, completed, ${d} stars`, lvLocked: ', locked', resetQ: 'Reset progress?', resetP: 'All of this player’s completed levels, stars and collected rocket parts will be deleted from this device.',
@@ -2018,8 +2025,10 @@ function writeSave(id, sv) { memSaves[id] = sv; try { localStorage.setItem(saveK
 function readSave(id) { const s = loadSave(saveKey(id)); return Object.keys(s.done).length || !memSaves[id] ? s : memSaves[id]; }
 
 /* ---------------- what's new: a short list of game updates, shown once to players who already play ---------------- */
-const NEWS_VER = '2026-12-05b';
+const NEWS_VER = '2026-12-20';
 const NEWS = [
+  { d: '20.12.2026', uk: ['🌍 <b>Нова гра «Код повернення 2: місія на Землі»!</b> Збери <b>150 зірок</b> на Місяці — і вчитель дасть тобі пароль до другої частини. Скільки зірок уже є, видно в меню під смужкою деталей.'],
+    en: ['🌍 <b>New game: “Code of Return 2: Mission on Earth”!</b> Earn <b>150 stars</b> on the Moon and your teacher will give you the password to part two. Your star count is shown in the menu under the parts bar.'] },
   { d: '05.12.2026', uk: ['У чернетці з’явилася кнопка <b>«▶ Перевірити»</b>: запусти маршрут прямо з чернетки й подивись, чи він правильний. Така перевірка не зараховується — щоб отримати зірки, перенеси програму в ОСН.', 'Вікно <b>«Що нового»</b>: тут будуть усі оновлення гри.', 'Плавніше <b>перетягування</b>: коли несеш команду в програму, блоки розсуваються й показують, куди вона стане. Команди в програмі можна переставляти так само.'],
     en: ['The draft now has a <b>“▶ Test”</b> button: run the route straight from the draft to check it. A test is not counted — move the program to MAIN to earn stars.', 'This <b>“What’s new”</b> window lists every game update.', 'Smoother <b>drag and drop</b>: as you carry a command into the program, the blocks slide apart to show where it will land. Commands in the program can be moved the same way.'] },
   { d: '17.11.2026', uk: ['<b>Чернетка</b> (з рівня 21): склади весь маршрут без обмежень, знайди повтори й перетвори їх на функції F1 і F2.'],
@@ -3463,6 +3472,9 @@ function renderMenu() {
   const dc = doneCount(), nl = nextLevel();
   $('pfill').style.width = dc + '%';
   $('ptext').innerHTML = t('partsCount', dc);
+  const stars = Object.values(save.done).reduce((a, b) => a + b, 0);
+  $('p2goal').className = 'p2goal' + (stars >= 150 ? ' open' : '');
+  $('p2goal').innerHTML = stars >= 150 ? t('p2open') : t('p2goal', stars);
   const all = dc >= 100;
   $('btnContinue').textContent = all ? t('watchLaunch') : dc ? t('cont', nl) : t('startMission');
   $('btnContinue').onclick = () => all ? (openLevel(100), setTimeout(() => { $('menu').hidden = true; launchSequence(); }, 1300)) : openLevel(nl);

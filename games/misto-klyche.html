@@ -2317,12 +2317,12 @@ function checkNick(inputId, allowExisting) {
   return true;
 }
 
-// Part 2 is for those who passed all 100 levels of part 1: the nickname from part 1 and the password the teacher gave.
+// Part 2 is for those who earned 150 stars in part 1: the nickname from part 1 and the password the teacher gave.
 // The pass the table returns lives only in memory for this visit: on a shared class computer nobody can come in after you.
 let TOKEN = null;
 function whoModal(err = '', nickPre = '') {
   const teacher = OPEN_ALL || DEMO_DONE;
-  modal(`<h2>Вхід у «Місто кличе»</h2><p>Друга частина відкривається тим, хто пройшов усі 100 рівнів «Коду повернення». Введи свій нікнейм із першої частини і пароль, який дав учитель.</p>
+  modal(`<h2>Вхід у «Місто кличе»</h2><p>Друга частина відкривається тим, хто зібрав 150 зірок у «Коді повернення». Введи свій нікнейм із першої частини і пароль, який дав учитель.</p>
     <label class="fld"><span>Нікнейм</span><input id="nickNew" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(nickPre)}" placeholder="Твій нікнейм"></label>
     <label class="fld"><span>Пароль від учителя</span><input id="passIn" class="mono" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Наприклад: КОМЕТА-4827"></label>
     <p class="err" id="err" role="alert">${err}</p>`,
@@ -2344,9 +2344,10 @@ async function login2(nick, pass) {
   }
   if (!r) return whoModal('Немає зв’язку з таблицею вчителя. Перевір інтернет і спробуй ще раз.', nick);
   if (!r.ok) return whoModal({
-    nouser: 'Для цього нікнейма ще немає пароля. Спершу пройди всі 100 рівнів «Коду повернення», а потім попроси пароль у вчителя.',
+    nouser: 'Для цього нікнейма ще немає пароля. Спершу збери 150 зірок у «Коді повернення», а потім попроси пароль у вчителя.',
     pass: 'Пароль не підходить. Перевір літери й цифри.',
     not100: `Друга частина відкривається після всіх 100 рівнів «Коду повернення». Тобі залишилось пройти ще ${r.left || 'кілька'} — повертайся, коли завершиш місію на Місяці!`,
+    not150: `Друга частина відкривається, коли в «Коді повернення» зібрано 150 зірок. Тобі залишилось ще ${r.left || 'кілька'} ★ — повертайся на Місяць і проходь рівні на три зірки!`,
     locked: 'Забагато спроб. Зачекай 15 хвилин або попроси вчителя допомогти.' }[r.err] || 'Таблиця вчителя ще не готова до другої частини. Скажи про це вчителю.', nick);
   guest = false; TOKEN = r.token;
   let p = findByNick(r.nick);
