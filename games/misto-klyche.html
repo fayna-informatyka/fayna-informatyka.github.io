@@ -2362,8 +2362,9 @@ async function login2(nick, pass) {
     pass: 'Пароль не підходить. Перевір літери й цифри.',
     not100: `Друга частина відкривається після всіх 100 рівнів «Коду повернення». Тобі залишилось пройти ще ${r.left || 'кілька'} — повертайся, коли завершиш місію на Місяці!`,
     not150: `Друга частина відкривається, коли в «Коді повернення» зібрано 150 зірок. Тобі залишилось ще ${r.left || 'кілька'} ★ — повертайся на Місяць і проходь рівні на три зірки!`,
-    locked: 'Забагато спроб. Зачекай 15 хвилин або попроси вчителя допомогти.' }[r.err] || 'Таблиця вчителя ще не готова до другої частини. Скажи про це вчителю.', nick);
+    locked: 'Забагато спроб. Зачекай 15 хвилин або попроси вчителя допомогти.' }[r.err]?.concat(` <span style="opacity:.55">(код: ${r.err})</span>`) || 'Таблиця вчителя ще не готова до другої частини. Скажи про це вчителю.', nick);
   guest = false; TOKEN = r.token;
+  try { sessionStorage.setItem('mk-tok', JSON.stringify({ nick: r.nick, token: r.token })); } catch (e) { }   // survives a reload, ends with the tab
   let p = findByNick(r.nick);
   const cloud = doneOf(r.progress);
   if (p) { p.nick = r.nick; const sv = readSave(p.id); sv.done = mergeDone(sv.done, cloud); writeSave(p.id, sv); }
@@ -2395,6 +2396,7 @@ function playAsGuest() {
 function greet(html) { toast(html); setTimeout(() => { if ($('toastText').innerHTML === html) toast(null); }, 4500); }
 function logout() {
   cloudSave(true); TOKEN = null; profiles.cur = null; persistProfiles();
+  try { sessionStorage.removeItem('mk-tok'); } catch (e) { }
   if (!guest) { save = emptySave(); resetRocket(); level = null; showMenu(); }  // a guest keeps progress so it can move to a new nickname
   renderWho(); whoModal();
 }
@@ -2484,6 +2486,11 @@ function cloudSave(now) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     fetch(BOARD_URL, { method: 'POST', body }).then(r => r.json()).then(j => {
+      if (j && j.err === 'auth' && id === profiles.cur) {   // the teacher changed the password: log in again, nothing is lost on this device
+        TOKEN = null; try { sessionStorage.removeItem('mk-tok'); } catch (e) { }
+        if ($('modal').hidden && !cinematic) whoModal('Учитель змінив пароль — увійди ще раз з новим. Прогрес на цьому пристрої збережено.', p.nick);
+        return;
+      }
       if (!j || !j.ok) return;
       p.dirty = false; if (j.nick && j.nick !== p.nick) p.nick = j.nick; persistProfiles();
       const sv = id === profiles.cur ? save : readSave(id), before = Object.keys(sv.done).length + sumStars(sv.done);
@@ -2515,6 +2522,13 @@ function loadBoard() {
       : `<p>${t('boardEmpty')}</p>`;
   }).catch(() => { if ($('bd')) $('bd').innerHTML = `<p class="err">${t('boardOff')}</p>`; });
 }
+// After a reload (tablets drop background tabs) the same tab logs straight back in with its saved pass.
+function resumeLogin() {
+  let d = null; try { d = JSON.parse(sessionStorage.getItem('mk-tok') || 'null'); } catch (e) { }
+  if (!d || !d.nick || !d.token) return false;
+  let p = findByNick(d.nick); if (!p) p = { id: addProfile(d.nick, emptySave()) };
+  TOKEN = d.token; usePlayer(p.id); return true;
+}
 function profilesOnBoot() {
   renderWho();
   const m = /[#&]kp=([0-9A-Za-z-]+)/.exec(location.hash);
@@ -2526,6 +2540,7 @@ function profilesOnBoot() {
   if (QS.has('finale') || hp === 'finale') { $('modal').hidden = true; $('menu').hidden = true; launchSequence().then(() => { }); return; }
   if (DEMO_DONE) setTimeout(() => greet('Режим учителя: усі 100 рівнів показано пройденими (лише в цій вкладці, нічого не зберігається).'), 400);
   else if (OPEN_ALL) setTimeout(() => greet('Режим учителя: усі 100 рівнів відкриті в цій вкладці.'), 400);
+  if (!curProfile() && resumeLogin()) return;
   if (!curProfile()) whoModal();
   else if (nickProblem(curProfile().nick)) renameModal();
   else maybeIntro();
