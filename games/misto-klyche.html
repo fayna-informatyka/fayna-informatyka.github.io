@@ -275,6 +275,11 @@ h1 em{font-style:normal;color:var(--neon);text-shadow:0 0 22px rgba(98,227,255,.
 .pwrap{position:relative;display:block}
 .pwrap input{width:100%;padding-right:48px!important;box-sizing:border-box}
 .pwrap input[type=password]{letter-spacing:.25em}
+.pwrap input:placeholder-shown{letter-spacing:normal;text-transform:none;font-family:inherit}
+.card .fld input{box-sizing:border-box}
+.passhelp{margin:2px 0 0;font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.passhelp a{color:var(--neon);text-decoration:none;font-weight:800;white-space:nowrap}
+.passhelp a:hover{text-decoration:underline}
 .peye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0}
 .peye:hover,.peye:focus-visible{color:var(--ink);background:rgba(255,255,255,.08);outline:none}
 .peye svg{width:22px;height:22px}
@@ -2331,7 +2336,7 @@ function whoModal(err = '', nickPre = '') {
   const teacher = OPEN_ALL || DEMO_DONE;
   modal(`<h2>Вхід у «Місто кличе»</h2><p>Друга частина відкривається тим, хто зібрав 150 зірок у «Коді повернення». Введи свій нікнейм із першої частини і пароль, який дав учитель.</p>
     <label class="fld"><span>Нікнейм</span><input id="nickNew" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(nickPre)}" placeholder="Твій нікнейм"></label>
-    <div class="fld"><label for="passIn">Пароль від учителя</label><span class="pwrap"><input id="passIn" type="password" class="mono" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Пароль від учителя"><button type="button" class="peye" id="passEye" aria-label="Показати пароль" aria-pressed="false" title="Показати пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span></div>
+    <div class="fld"><label for="passIn">Пароль від учителя</label><span class="pwrap"><input id="passIn" type="password" class="mono" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Пароль від учителя"><button type="button" class="peye" id="passEye" aria-label="Показати пароль" aria-pressed="false" title="Показати пароль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></span><p class="passhelp">Для отримання пароля напишіть на пошту <a href="mailto:codereturn2@gmail.com?subject=%D0%9F%D0%B0%D1%80%D0%BE%D0%BB%D1%8C%20%D0%B4%D0%BE%20%C2%AB%D0%9C%D1%96%D1%81%D1%82%D0%BE%20%D0%BA%D0%BB%D0%B8%D1%87%D0%B5%C2%BB">codereturn2@gmail.com</a></p></div>
     <p class="err" id="err" role="alert">${err}</p>`,
     [...(teacher ? [{ label: 'Переглянути як учитель', fn: playAsGuest }] : []),
      { label: 'Увійти', primary: true, check: () => {
