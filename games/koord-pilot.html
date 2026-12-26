@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Координатний пілот: X та Y</title>
+<meta name="claude:search" content="Тренажер координатної площини для 2–4 класу (НУШ): учень керує космо-ракетою на радарній сітці з осями X і Y. Чотири рівні по 10 місій: знайди точку за координатами, задай курс кнопками ±10 і ±50 у блоці «летіти в X Y», команди маневру «змінити X на…», зоряний маршрут-сузір'я. Ракета летить спершу по X, потім по Y, залишаючи пунктирний слід; розумні підказки про знак мінус і переплутані осі.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{--ink:#2F2A3D;--ink2:#6D6580;--cream:#FFF8EC;--line:#EFE3CF;--lineD:#E2D2B6;
+ --x:#EF5B4B;--xD:#C8402F;--xL:#FFE7E3;--y:#3A86E0;--yD:#2464B4;--yL:#E2EFFF;--gold:#FFC23D;--goldD:#E09F0A;--ok:#27A55B;--okD:#1C8447;
+ --soft:0 2px 0 var(--line),0 12px 28px rgba(90,64,30,.09);color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--cream)}
+html,body{min-height:100%;margin:0;font-family:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:radial-gradient(ellipse at 20% 0%,#FFFDF7 0,var(--cream) 55%,#FCEFDB 100%) fixed}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:4px solid #9CC2FF;outline-offset:3px}
+[hidden]{display:none!important}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400}
+/* ---------- кнопки ---------- */
+.btn{--bg:var(--gold);--sh:var(--goldD);min-height:50px;padding:10px 20px;border-radius:16px;border:1.5px solid var(--sh);background:var(--bg);font-weight:900;font-size:1.06rem;box-shadow:0 5px 0 var(--sh);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .07s,box-shadow .07s,filter .15s}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:0 5px 0 var(--sh)}
+.btn.w{--bg:#fff;--sh:var(--lineD)}.btn.g{--bg:var(--ok);--sh:var(--okD);color:#fff}
+.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 4px 0 var(--sh)}
+.btn.sm:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sh)}
+/* ---------- шапка ---------- */
+#hud{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:8px 16px;background:rgba(255,253,247,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 1px 0 var(--line),0 6px 18px rgba(90,64,30,.07);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:46px;height:46px;transform:rotate(35deg)}
+.brand b{font-size:clamp(1.05rem,2.2vw,1.4rem);font-weight:900;line-height:1.1}
+.sp{flex:1}
+.mis{display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:5px 14px;box-shadow:0 2px 0 var(--line)}
+.mis b{font-size:.95rem}
+.mdots{display:flex;gap:4px}
+.mdots i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--lineD);background:#fff;font-style:normal;font-size:.62rem;display:flex;align-items:center;justify-content:center;color:#fff}
+.mdots i.s3{background:var(--gold);border-color:var(--goldD)}.mdots i.s2{background:#FFD978;border-color:var(--goldD)}.mdots i.s1{background:#FFE9B0;border-color:var(--goldD)}
+.mdots i.cur{border-color:var(--y);box-shadow:0 0 0 3px rgba(58,134,224,.25)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#FFF4D6;border:1.5px solid #F2D58A;border-radius:14px;padding:5px 12px;font-weight:900;min-height:44px}
+/* ---------- гра ---------- */
+#game{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:20px;max-width:1300px;margin:0 auto;padding:16px 16px 28px;align-items:start}
+.card{background:#FFFDF8;border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--soft);padding:14px 16px}
+#radarC{padding:12px;background:linear-gradient(160deg,#FFFDF5,#FBF1DD)}
+#radar{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;border-radius:16px}
+#side{display:grid;gap:16px}
+#task h2{margin:0 0 6px;font-size:1.25rem;font-weight:900}
+#task p{margin:0;font-size:1.08rem;font-weight:700;line-height:1.45}
+#task .co{display:inline-block;font-weight:900;border-radius:10px;padding:0 8px;margin:1px 0}
+.cx{background:var(--xL);color:var(--xD)}.cy{background:var(--yL);color:var(--yD)}
+.cmds{display:grid;gap:8px;margin-top:10px}
+.cmd{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 12px;font-weight:900;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.cmd.x{background:var(--x)}.cmd.y{background:var(--y)}
+.cmd.done{opacity:.5;text-decoration:line-through}
+.stars4{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stars4 span{border-radius:12px;padding:4px 10px;font-weight:900;background:#fff;border:1.5px solid var(--lineD);box-shadow:0 2px 0 var(--lineD)}
+.stars4 span.done{background:#FFF1C6;border-color:var(--goldD);box-shadow:0 2px 0 var(--goldD)}
+.stars4 span.now{border-color:var(--y);box-shadow:0 0 0 3px rgba(58,134,224,.2)}
+.axes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.ax{border-radius:20px;padding:10px;text-align:center;border:1.5px solid}
+.ax.x{background:var(--xL);border-color:#F6B9AF}.ax.y{background:var(--yL);border-color:#A9CBF3}
+.ax h3{margin:0;font-size:1.05rem;font-weight:900}.ax.x h3{color:var(--xD)}.ax.y h3{color:var(--yD)}
+.val{display:flex;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:2.1rem;margin:2px 0 6px}
+.ax.x .val{color:var(--xD)}.ax.y .val{color:var(--yD)}
+.val input{width:3.6em;text-align:center;border:0;background:transparent;font-weight:900;font-size:inherit;color:inherit;-moz-appearance:textfield;appearance:textfield;padding:0}
+.val input::-webkit-outer-spin-button,.val input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pm button{min-height:46px;border-radius:14px;font-weight:900;font-size:1.1rem;color:#fff;transition:transform .07s,box-shadow .07s}
+.ax.x .pm button{background:var(--x);border:1.5px solid var(--xD);box-shadow:0 4px 0 var(--xD)}
+.ax.y .pm button{background:var(--y);border:1.5px solid var(--yD);box-shadow:0 4px 0 var(--yD)}
+.pm button:active{transform:translateY(3px)}
+.ax.x .pm button:active{box-shadow:0 1px 0 var(--xD)}.ax.y .pm button:active{box-shadow:0 1px 0 var(--yD)}
+#launch{width:100%;margin-top:14px;min-height:58px;font-size:1.2rem}
+#blockC h3{margin:0 0 8px;font-size:1.05rem;font-weight:900}
+.blk{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#4C97FF;color:#fff;font-weight:900;font-size:1.1rem;padding:10px 16px 10px 14px;border-radius:12px;box-shadow:0 4px 0 #3373CC;position:relative}
+.blk::before{content:"";position:absolute;left:18px;top:-6px;width:26px;height:8px;background:#4C97FF;border-radius:4px 4px 0 0}
+.blk b{background:#fff;color:var(--ink);border-radius:999px;padding:2px 12px;min-width:52px;text-align:center}
+#blockC p{margin:10px 0 0;font-size:.95rem;font-weight:700;color:var(--ink2);line-height:1.4}
+#fb{font-weight:800;font-size:1.04rem;line-height:1.45}
+#fbC.bad{background:#FFF1EE;border-color:#F6C4BE;color:#B4382C}#fbC.good{background:#ECFAF2;border-color:#A9E3C2;color:#1F8F52}
+#fbC{animation:fbin .25s ease-out}
+@keyframes fbin{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+/* ---------- радар (SVG) ---------- */
+.g10{stroke:#EADBBF;stroke-width:1}
+.g50{stroke:#DCC79E;stroke-width:1.6}
+.axX{stroke:var(--x);stroke-width:5;stroke-linecap:round}.axY{stroke:var(--y);stroke-width:5;stroke-linecap:round}
+.lab{font:800 17px "Nunito","Trebuchet MS",sans-serif;fill:var(--ink2)}
+.labX{fill:var(--xD)}.labY{fill:var(--yD)}
+.ttl{font:900 20px "Nunito","Trebuchet MS",sans-serif}
+.sub{font:700 14px "Nunito","Trebuchet MS",sans-serif}
+.quad{font:800 16px "Nunito","Trebuchet MS",sans-serif;fill:#B19C76}
+.proj{stroke-width:3;stroke-dasharray:8 7;pointer-events:none}
+.trX{stroke:var(--x);stroke-width:4;stroke-dasharray:10 8;fill:none;stroke-linecap:round}
+.trY{stroke:var(--y);stroke-width:4;stroke-dasharray:10 8;fill:none;stroke-linecap:round}
+.cons{stroke:#F2B600;stroke-width:5;fill:none;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(255,194,61,.8))}
+.tip rect{fill:#fff;stroke:var(--lineD);stroke-width:1.5}
+.tip text{font:800 15px "Nunito","Trebuchet MS",sans-serif;fill:var(--ink)}
+.miss{animation:fade 1.6s ease-out forwards}
+@keyframes fade{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.glow{animation:pulse 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.12);opacity:.75}}
+.flame{transform-box:fill-box;transform-origin:50% 0;animation:fl .18s ease-in-out infinite alternate}
+@keyframes fl{to{transform:scaleY(1.35)}}
+.star{transform-box:fill-box;transform-origin:center}
+.star.lit{animation:pop .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.hint-line{stroke-width:5;opacity:.5}
+/* ---------- вікна ---------- */
+.ov{position:fixed;inset:0;background:rgba(47,42,61,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40;overflow:auto}
+.panel{background:linear-gradient(170deg,#FFFDF7,#FFF4E2);border-radius:32px;box-shadow:0 4px 0 var(--lineD),0 24px 48px rgba(47,42,61,.22);padding:22px 24px;max-width:920px;width:100%;text-align:center;margin:auto;animation:rise .3s ease-out}
+@keyframes rise{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.panel h1{margin:0 0 4px;font-size:clamp(1.7rem,4.6vw,2.4rem);font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px}
+.panel h1 svg{width:60px;height:60px;transform:rotate(35deg)}
+.panel p{margin:6px 0;font-size:1.08rem;font-weight:700;line-height:1.45}
+.lvls{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:16px 0;text-align:left}
+.lv{text-align:left;--c:var(--x);--d:var(--xD);--l:var(--xL);position:relative;display:flex;gap:12px;align-items:center;border-radius:24px;background:#fff;border:1.5px solid var(--line);border-left:8px solid var(--c);padding:12px 14px;box-shadow:0 4px 0 var(--lineD);font-weight:900;transition:transform .08s,box-shadow .08s;min-height:96px}
+.lv:hover{transform:translateY(-2px)}.lv:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lineD)}
+.lv:nth-child(2){--c:var(--y);--d:var(--yD);--l:var(--yL)}.lv:nth-child(3){--c:#8A63DA;--d:#6A45BA;--l:#EFE6FF}.lv:nth-child(4){--c:#E9A300;--d:#B97F00;--l:#FFF3CC}
+.lv .ic{width:58px;height:58px;border-radius:18px;background:var(--l);display:flex;align-items:center;justify-content:center;font-size:2rem;flex:none}
+.lv .t{flex:1;line-height:1.2}.lv .t small{display:block;font-weight:700;color:var(--ink2);font-size:.88rem;margin-top:3px}
+.lv .pr{height:7px;border-radius:9px;background:#F3EBDD;margin-top:7px;overflow:hidden}.lv .pr i{display:block;height:100%;background:var(--c);border-radius:9px}
+.lv .st{font-size:.95rem;color:#E09F0A;white-space:nowrap}
+.lv.cur{animation:curp 1.8s ease-in-out infinite}
+@keyframes curp{0%,100%{box-shadow:0 4px 0 var(--lineD),0 0 0 0 transparent}50%{box-shadow:0 4px 0 var(--lineD),0 0 0 7px color-mix(in srgb,var(--c) 25%,transparent)}}
+.here{position:absolute;right:14px;top:-12px;background:var(--c);color:#fff;font-size:.76rem;font-weight:900;padding:2px 10px;border-radius:999px;box-shadow:0 2px 0 var(--d)}
+.info{display:grid;gap:12px;text-align:left;margin:14px 0}
+.ib{border-radius:20px;padding:12px 16px;border:1.5px solid var(--line);background:#fff}
+.ib:nth-child(1){background:var(--xL)}.ib:nth-child(2){background:var(--yL)}.ib:nth-child(3){background:#FFF4DA}
+.ib h2{margin:0 0 6px;font-size:1.12rem;font-weight:900}.ib p,.ib li{font-size:1.02rem;font-weight:700}.ib ul{margin:0;padding-left:22px;line-height:1.5}
+.big3{font-size:3.2rem;letter-spacing:6px;color:#F5A800;text-shadow:0 3px 0 #C98A00}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#FFF4D6;padding:12px 20px;border-radius:16px;font-weight:800;z-index:60;max-width:90vw;text-align:center}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:1500;overflow:hidden}
+.confetti i{position:absolute;top:-6vh;left:var(--x);font-style:normal;font-size:var(--s);color:var(--c);animation:fall var(--d) cubic-bezier(.25,.6,.45,1) var(--dl) forwards}
+@keyframes fall{to{transform:translate(var(--dx),115vh) rotate(var(--rt))}}
+@media (max-width:980px){#game{grid-template-columns:minmax(0,1fr)}.lvls{grid-template-columns:1fr}}
+@media (max-width:640px){.mis{order:5;width:100%}.brand b{font-size:1rem}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header id="hud">
+ <div class="brand" id="brand"></div>
+ <div class="mis" id="mis" hidden><b id="misT">Місія 1 з 10</b><div class="mdots" id="mdots"></div></div>
+ <span class="sp"></span>
+ <span class="pill" title="Усі зірки">⭐ <b id="totS">0</b> / 120</span>
+ <button class="btn sm w" id="helpB" aria-label="Як грати">❓</button>
+ <button class="btn sm w" id="sndB" aria-label="Звук">🔊</button>
+ <button class="btn sm w" id="menuB">☰ Меню</button>
+</header>
+<main id="game">
+ <div class="card" id="radarC"><svg id="radar" viewBox="0 0 880 680" role="img" aria-label="Радарна сітка з осями X і Y"></svg></div>
+ <div id="side">
+  <div class="card" id="task"><h2 id="taskH"></h2><p id="taskP"></p><div id="taskX"></div>
+   <div id="ctl" hidden>
+    <div class="axes">
+     <div class="ax x"><h3>Вісь X</h3><div class="val">[<input id="inX" type="number" step="10" inputmode="numeric" aria-label="Значення X">]</div>
+      <div class="pm"><button data-ax="x" data-d="-10">−10</button><button data-ax="x" data-d="10">+10</button><button data-ax="x" data-d="-50">−50</button><button data-ax="x" data-d="50">+50</button></div></div>
+     <div class="ax y"><h3>Вісь Y</h3><div class="val">[<input id="inY" type="number" step="10" inputmode="numeric" aria-label="Значення Y">]</div>
+      <div class="pm"><button data-ax="y" data-d="-10">−10</button><button data-ax="y" data-d="10">+10</button><button data-ax="y" data-d="-50">−50</button><button data-ax="y" data-d="50">+50</button></div></div>
+    </div>
+    <button class="btn" id="launch">🚀 Запустити ракету!</button>
+   </div>
+  </div>
+  <div class="card" id="blockC"><h3>🧩 Команда польоту (блок)</h3><div class="blk">летіти в X: <b id="bX">0</b> Y: <b id="bY">0</b></div>
+   <p>👉 <b style="color:var(--xD)">X</b> — летимо вбік (вправо +, вліво −), <b style="color:var(--yD)">Y</b> — летимо вгору (+) або вниз (−).</p></div>
+  <div class="card" id="fbC" hidden><div id="fb" aria-live="polite"></div><div class="row" id="fbRow"></div></div>
+ </div>
+</main>
+<div class="ov" id="ov" hidden><div class="panel" id="ovP"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sg = n => n > 0 ? "+" + n : n < 0 ? "−" + Math.abs(n) : "0";     // знак для підказок
+const nm = n => n < 0 ? "−" + Math.abs(n) : String(n);
+const RX = 200, RY = 150, NS = "http://www.w3.org/2000/svg";
+const ROCKET = (cls) => '<svg class="'+(cls||"")+'" viewBox="-30 -46 60 92" aria-hidden="true"><g>'+
+ '<path class="flame" d="M-9 26 Q0 50 9 26 Z" fill="#FF9F1C"/><path class="flame" d="M-5 26 Q0 40 5 26 Z" fill="#FFE066"/>'+
+ '<path d="M-12 10 L-24 26 L-11 24 Z M12 10 L24 26 L11 24 Z" fill="#EF5B4B" stroke="#2F2A3D" stroke-width="2.5" stroke-linejoin="round"/>'+
+ '<path d="M0 -42 C15 -28 15 4 11 26 H-11 C-15 4 -15 -28 0 -42 Z" fill="#FFF7EA" stroke="#2F2A3D" stroke-width="3" stroke-linejoin="round"/>'+
+ '<path d="M0 -42 C7 -36 10 -30 11 -24 H-11 C-10 -30 -7 -36 0 -42 Z" fill="#EF5B4B" stroke="#2F2A3D" stroke-width="2.5" stroke-linejoin="round"/>'+
+ '<circle cx="0" cy="-8" r="7" fill="#6EC3FF" stroke="#2F2A3D" stroke-width="2.5"/><circle cx="-2" cy="-10" r="2" fill="#fff"/>'+
+ '<circle cx="0" cy="10" r="3.6" fill="#6EC3FF" stroke="#2F2A3D" stroke-width="2"/>'+
+ '<path d="M-3 26 V18 M3 26 V18" stroke="#2F2A3D" stroke-width="2.5"/></g></svg>';
+
+/* =================== Storage =================== */
+const Storage = {
+ K:"edu_coord_pilot_v1",
+ load(){ try{ const d = JSON.parse(localStorage.getItem(this.K)); return d && typeof d === "object" ? d : {}; }catch(e){ return {}; } },
+ save(d){ try{ localStorage.setItem(this.K, JSON.stringify(d)); }catch(e){} }
+};
+const SAVE = Object.assign({best:{}, snd:true, seen:false}, Storage.load());
+const persist = () => Storage.save(SAVE);
+
+/* =================== Audio =================== */
+const Audio = {
+ ctx:null,
+ ac(){ if(!SAVE.snd) return null; try{ if(!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if(this.ctx.state === "suspended") this.ctx.resume(); return this.ctx; }catch(e){ return null; } },
+ tone(f, d, o = {}){ const c = this.ac(); if(!c) return; const t = c.currentTime + (o.at || 0), g = c.createGain(), s = c.createOscillator(); s.type = o.type || "sine"; s.frequency.setValueAtTime(f, t); if(o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v || .14, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g).connect(c.destination); s.start(t); s.stop(t + d + .03); },
+ engine(){ const c = this.ac(); if(!c) return; const n = Math.floor(c.sampleRate * .9), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0);
+  for(let i=0;i<n;i++) ch[i] = (Math.random()*2 - 1) * Math.min(1, i/(n*.15)) * (1 - i/n);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.setValueAtTime(300, c.currentTime); f.frequency.exponentialRampToValueAtTime(1400, c.currentTime + .8); g.gain.value = .35;
+  s.connect(f).connect(g).connect(c.destination); s.start(); this.tone(110, .8, {type:"sawtooth", v:.05, to:220}); },
+ radio(){ [880, 1320, 880, 1760].forEach((f, i) => this.tone(f, .09, {type:"square", v:.05, at:i*.11})); this.tone(1047, .35, {type:"triangle", v:.1, at:.46}); },
+ err(){ this.tone(220, .2, {type:"square", v:.06, to:140}); this.tone(160, .25, {type:"square", v:.05, at:.15, to:110}); },
+ click(){ this.tone(700, .05, {type:"triangle", v:.06}); },
+ win(){ [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, .2, {type:"triangle", v:.13, at:i*.11})); }
+};
+
+/* =================== RadarGrid =================== */
+const RadarGrid = {
+ svg: $("radar"),
+ X: x => (x + 220) * 2, Y: y => (170 - y) * 2,
+ el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); (parent || this.svg).appendChild(e); return e; },
+ build(){
+  const s = this.svg; s.innerHTML = "";
+  const bg = this.el("g", {});
+  this.el("rect", {x:0, y:0, width:880, height:680, rx:18, fill:"#FFFBF0"}, bg);
+  for(let x=-RX; x<=RX; x+=10) this.el("line", {x1:this.X(x), y1:this.Y(RY), x2:this.X(x), y2:this.Y(-RY), class:x % 50 ? "g10" : "g50"}, bg);
+  for(let y=-RY; y<=RY; y+=10) this.el("line", {x1:this.X(-RX), y1:this.Y(y), x2:this.X(RX), y2:this.Y(y), class:y % 50 ? "g10" : "g50"}, bg);
+  const q = [["Вгору-Вліво", 30, 34, "start"], ["Вгору-Вправо", 850, 34, "end"], ["Вниз-Вліво", 30, 660, "start"], ["Вниз-Вправо", 850, 660, "end"]];
+  q.forEach(([t, x, y, a]) => { const e = this.el("text", {x, y, class:"quad", "text-anchor":a}, bg); e.textContent = t; });
+  // осі
+  this.el("line", {x1:this.X(-212), y1:this.Y(0), x2:this.X(212), y2:this.Y(0), class:"axX"}, bg);
+  this.el("path", {d:`M${this.X(216)} ${this.Y(0)} l-16 -10 v20 z M${this.X(-216)} ${this.Y(0)} l16 -10 v20 z`, fill:"var(--x)"}, bg);
+  this.el("line", {x1:this.X(0), y1:this.Y(-162), x2:this.X(0), y2:this.Y(162), class:"axY"}, bg);
+  this.el("path", {d:`M${this.X(0)} ${this.Y(166)} l-10 16 h20 z M${this.X(0)} ${this.Y(-166)} l-10 -16 h20 z`, fill:"var(--y)"}, bg);
+  for(let x=-RX; x<=RX; x+=50){ if(!x) continue; this.el("line", {x1:this.X(x), y1:this.Y(0)-7, x2:this.X(x), y2:this.Y(0)+7, stroke:"var(--x)", "stroke-width":3}, bg); const t = this.el("text", {x:this.X(x), y:this.Y(0)+28, class:"lab labX", "text-anchor":"middle"}, bg); t.textContent = nm(x); }
+  for(let y=-RY; y<=RY; y+=50){ if(!y) continue; this.el("line", {x1:this.X(0)-7, y1:this.Y(y), x2:this.X(0)+7, y2:this.Y(y), stroke:"var(--y)", "stroke-width":3}, bg); const t = this.el("text", {x:this.X(0)-14, y:this.Y(y)+6, class:"lab labY", "text-anchor":"end"}, bg); t.textContent = nm(y); }
+  const ax = this.el("text", {x:this.X(212), y:this.Y(0)-30, class:"ttl labX", "text-anchor":"end"}, bg); ax.textContent = "Вісь X";
+  const axs = this.el("text", {x:this.X(212), y:this.Y(0)-12, class:"sub labX", "text-anchor":"end"}, bg); axs.textContent = "вліво ← 0 → вправо";
+  const ay = this.el("text", {x:this.X(0)+16, y:this.Y(160), class:"ttl labY"}, bg); ay.textContent = "Вісь Y";
+  const ays = this.el("text", {x:this.X(0)+16, y:this.Y(160)+18, class:"sub labY"}, bg); ays.textContent = "вгору ↑ 0 ↓ вниз";
+  // база
+  const base = this.el("g", {transform:`translate(${this.X(0)},${this.Y(0)})`}, bg);
+  this.el("circle", {r:26, fill:"rgba(255,194,61,.25)", class:"glow"}, base);
+  this.el("path", {d:"M-8 14 L-5 -10 H5 L8 14 Z", fill:"#fff", stroke:"#2F2A3D", "stroke-width":2.5}, base);
+  this.el("path", {d:"M-6.6 4 H6.6 L7.4 10 H-7.4 Z", fill:"#EF5B4B"}, base);
+  this.el("rect", {x:-6, y:-18, width:12, height:8, rx:2, fill:"#FFE066", stroke:"#2F2A3D", "stroke-width":2.5}, base);
+  this.el("path", {d:"M-8 -18 L0 -25 L8 -18 Z", fill:"#EF5B4B", stroke:"#2F2A3D", "stroke-width":2.5, "stroke-linejoin":"round"}, base);
+  const bt = this.el("text", {x:-12, y:40, class:"lab", "text-anchor":"end", style:"font-size:14px;fill:#2F2A3D"}, base); bt.textContent = "База (0, 0)";
+  // шари
+  this.L = {hint:this.el("g", {}), trail:this.el("g", {}), cons:this.el("g", {}), obj:this.el("g", {}), proj:this.el("g", {}), fx:this.el("g", {}), rocket:this.el("g", {}), tip:this.el("g", {})};
+  this.rocket = this.el("g", {}, this.L.rocket);
+  this.rocket.innerHTML = '<g transform="scale(.95)">'+ROCKET().replace(/^<svg[^>]*>|<\/svg>$/g, "")+'</g>';
+  this.place(0, 0, 0);
+ },
+ place(x, y, ang){ this.rocket.setAttribute("transform", `translate(${this.X(x)},${this.Y(y)}) rotate(${ang})`); },
+ toCoord(ev){ const p = this.svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(this.svg.getScreenCTM().inverse()); return [q.x/2 - 220, 170 - q.y/2]; },
+ snap(v, st, lim){ return Math.max(-lim, Math.min(lim, Math.round(v/st)*st)); },
+ proj(x, y, col, noTip){
+  const g = this.L.proj; g.innerHTML = ""; if(x == null) return;
+  this.el("line", {x1:this.X(x), y1:this.Y(y), x2:this.X(x), y2:this.Y(0), class:"proj", stroke:col || "var(--x)"}, g);
+  this.el("line", {x1:this.X(x), y1:this.Y(y), x2:this.X(0), y2:this.Y(y), class:"proj", stroke:col || "var(--y)"}, g);
+  this.el("circle", {cx:this.X(x), cy:this.Y(y), r:9, fill:"#fff", stroke:"#2F2A3D", "stroke-width":3}, g);
+  this.el("circle", {cx:this.X(x), cy:this.Y(0), r:6, fill:"var(--x)"}, g); this.el("circle", {cx:this.X(0), cy:this.Y(y), r:6, fill:"var(--y)"}, g);
+  if(noTip) this.L.tip.innerHTML = ""; else this.tip(x, y, `Ракета полетить у (X: ${nm(x)}, Y: ${nm(y)})`);
+ },
+ tip(x, y, txt){
+  const g = this.L.tip; g.innerHTML = ""; if(x == null) return;
+  const w = txt.length * 8.4 + 22, tx = Math.min(880 - w - 6, Math.max(6, this.X(x) + 14)), ty = Math.max(6, this.Y(y) - 52);
+  const t = this.el("g", {class:"tip"}, g); this.el("rect", {x:tx, y:ty, width:w, height:34, rx:12}, t); const e = this.el("text", {x:tx + 11, y:ty + 23}, t); e.textContent = txt;
+ },
+ station(x, y){ const g = this.el("g", {transform:`translate(${this.X(x)},${this.Y(y)})`}, this.L.obj);
+  this.el("circle", {r:30, fill:"rgba(110,195,255,.25)", class:"glow"}, g);
+  this.el("ellipse", {rx:22, ry:7, fill:"#C9D6F2", stroke:"#2F2A3D", "stroke-width":2.5}, g);
+  this.el("path", {d:"M-10 -2 Q0 -22 10 -2 Z", fill:"#6EC3FF", stroke:"#2F2A3D", "stroke-width":2.5}, g);
+  this.el("path", {d:"M-6 6 L0 16 L6 6", fill:"#FFC23D", stroke:"#2F2A3D", "stroke-width":2.2, "stroke-linejoin":"round"}, g);
+  [-14, 0, 14].forEach(cx => this.el("circle", {cx, cy:1, r:2, fill:"#FFE066"}, g));
+  return g; },
+ starAt(x, y, n, lit){ const g = this.el("g", {transform:`translate(${this.X(x)},${this.Y(y)})`}, this.L.obj);
+  const p = []; for(let i=0;i<10;i++){ const r = i % 2 ? 7 : 17, a = Math.PI/5*i - Math.PI/2; p.push((Math.cos(a)*r).toFixed(1) + "," + (Math.sin(a)*r).toFixed(1)); }
+  const s = this.el("polygon", {points:p.join(" "), fill:lit ? "#FFC23D" : "#FFF3CC", stroke:lit ? "#B97F00" : "#D8C08A", "stroke-width":2.5, "stroke-linejoin":"round", class:"star" + (lit ? " lit" : "")}, g);
+  const t = this.el("text", {y:36, "text-anchor":"middle", class:"lab", style:"font-size:15px;fill:#6D6580"}, g); t.textContent = n;
+  return {g, s}; },
+ missMark(x, y){ const g = this.el("g", {transform:`translate(${this.X(x)},${this.Y(y)})`, class:"miss"}, this.L.fx);
+  this.el("circle", {r:16, fill:"rgba(239,91,75,.18)", stroke:"var(--x)", "stroke-width":3}, g);
+  this.el("path", {d:"M-7 -7 L7 7 M7 -7 L-7 7", stroke:"var(--xD)", "stroke-width":4, "stroke-linecap":"round"}, g);
+  setTimeout(() => g.remove(), 1700); },
+ sparks(x, y){ const cols = ["#FFC23D","#EF5B4B","#3A86E0","#27A55B","#B18CF5"];
+  for(let i=0;i<18;i++){ const a = Math.PI*2*i/18, c = this.el("circle", {cx:this.X(x), cy:this.Y(y), r:5, fill:cols[i % 5]}, this.L.fx);
+   c.animate([{transform:"translate(0,0)", opacity:1}, {transform:`translate(${Math.cos(a)*70}px,${Math.sin(a)*70}px)`, opacity:0}], {duration:800, easing:"ease-out"}).onfinish = () => c.remove(); } },
+ hintLines(x, y){ const g = this.L.hint; g.innerHTML = "";
+  if(x == null) return;
+  this.el("line", {x1:this.X(x), y1:this.Y(RY), x2:this.X(x), y2:this.Y(-RY), stroke:"var(--x)", class:"hint-line"}, g);
+  this.el("line", {x1:this.X(-RX), y1:this.Y(y), x2:this.X(RX), y2:this.Y(y), stroke:"var(--y)", class:"hint-line"}, g); },
+ clear(){ ["hint","trail","cons","obj","proj","fx","tip"].forEach(k => this.L[k].innerHTML = ""); }
+};
+
+/* =================== RocketPhysics =================== */
+const RocketPhysics = {
+ pos:[0,0], ang:0, busy:false,
+ reset(x = 0, y = 0){ this.pos = [x, y]; this.ang = 0; RadarGrid.place(x, y, 0); },
+ leg(to, cls){
+  return new Promise(res => {
+   const [x0, y0] = this.pos, [x1, y1] = to, d = Math.hypot(x1 - x0, y1 - y0);
+   if(d < .01) return res();
+   const ang = Math.atan2(x1 - x0, y1 - y0) * 180 / Math.PI, dur = Math.max(450, Math.min(1500, d * 6));
+   const line = RadarGrid.el("line", {x1:RadarGrid.X(x0), y1:RadarGrid.Y(y0), x2:RadarGrid.X(x0), y2:RadarGrid.Y(y0), class:cls}, RadarGrid.L.trail);
+   const a0 = this.ang; let da = ((ang - a0 + 540) % 360) - 180; const t0 = performance.now();
+   const f = now => {
+    const k = Math.min(1, (now - t0)/dur), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2, x = x0 + (x1 - x0)*e, y = y0 + (y1 - y0)*e, ak = Math.min(1, k*4), a = a0 + da*ak;
+    RadarGrid.place(x, y, a); line.setAttribute("x2", RadarGrid.X(x)); line.setAttribute("y2", RadarGrid.Y(y));
+    if(k < 1) requestAnimationFrame(f); else { this.pos = [x1, y1]; this.ang = a0 + da; res(); }
+   };
+   requestAnimationFrame(f);
+  });
+ },
+ async fly(to){ this.busy = true; Audio.engine(); await this.leg([to[0], this.pos[1]], "trX"); await this.leg([to[0], to[1]], "trY"); this.busy = false; }
+};
+
+/* =================== LevelManager =================== */
+const R = (a, b) => a + Math.floor(Math.random()*(b - a + 1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const CONS = [
+ ["Трикутник", [[0,100],[100,-50],[-100,-50]], true],
+ ["Квадрат", [[-50,50],[50,50],[50,-50],[-50,-50]], true],
+ ["Ромб", [[0,100],[100,0],[0,-100],[-100,0]], true],
+ ["Сходинки", [[-150,-100],[-50,-100],[-50,0],[50,0]], false],
+ ["Ківш", [[-150,50],[-100,100],[-50,50],[50,50]], false],
+ ["Прапорець", [[0,-100],[0,100],[100,50]], false],
+ ["Вітрило", [[-50,-50],[100,-50],[-50,150]], true],
+ ["Зигзаг", [[-150,-50],[-50,50],[50,-50],[150,50]], false],
+ ["Дах будиночка", [[-100,0],[0,100],[100,0],[-100,0]], false],
+ ["Великий прямокутник", [[-150,100],[150,100],[150,-100],[-150,-100]], true]
+];
+const LevelManager = {
+ LV:[
+  {n:"Знайди сигнал", ic:"📡", d:"Натисни на точку за координатами — ракета полетить туди"},
+  {n:"Задай курс", ic:"🎛️", d:"Налаштуй X і Y кнопками ±10, ±50 і тисни «Пуск!»"},
+  {n:"Команди маневру", ic:"🧭", d:"Ракета зміщується з поточної точки — де вона опиниться?"},
+  {n:"Зоряний маршрут", ic:"✨", d:"Облети зірки по черзі й накресли сузір'я"}
+ ],
+ N:10,
+ gen(L, m){
+  const pts50 = (pos) => { const xs = pos ? [50,100,150,200] : [-200,-150,-100,-50,0,50,100,150,200], ys = pos ? [50,100,150] : [-150,-100,-50,0,50,100,150]; return [pick(xs), pick(ys)]; };
+  if(L === 0){
+   let p;
+   if(m < 3) p = pts50(true);
+   else if(m < 6){ p = pts50(true); if(Math.random() < .5) p[0] = -p[0]; else p[1] = -p[1]; }
+   else { do{ p = pts50(false); }while(p[0] === 0 && p[1] === 0); }
+   return {t:p};
+  }
+  if(L === 1){
+   let p;
+   if(m < 5){ do{ p = pts50(m < 2); }while(p[0] === 0 && p[1] === 0); }
+   else { do{ p = [R(-20, 20)*10, R(-15, 15)*10]; }while(p[0] % 50 === 0 && p[1] % 50 === 0); }
+   return {t:p};
+  }
+  if(L === 2){
+   for(;;){
+    const s = [R(-3, 3)*50, R(-2, 2)*50];
+    let dx = m < 5 ? R(-3, 3)*50 : R(-15, 15)*10, dy = m < 5 ? R(-2, 2)*50 : R(-12, 12)*10;
+    if(m < 3){ if(Math.random() < .5) dy = 0; else dx = 0; }
+    const t = [s[0] + dx, s[1] + dy];
+    if((dx || dy) && Math.abs(t[0]) <= RX && Math.abs(t[1]) <= RY && (m < 5 || dx % 50 || dy % 50)) return {s, dx, dy, t};
+   }
+  }
+  const c = CONS[m]; return {name:c[0], pts:c[1], closed:c[2], i:0};
+ }
+};
+
+/* =================== UI =================== */
+let G = null;          // {L, m, task, err, lock}
+let VX = 0, VY = 0;    // значення в блоці
+const totalStars = () => Object.values(SAVE.best).reduce((s, v) => s + (v || 0), 0);
+const lvStars = L => { let s = 0; for(let m=0;m<10;m++) s += SAVE.best[L+"-"+m] || 0; return s; };
+const lvDone = L => { let s = 0; for(let m=0;m<10;m++) if(SAVE.best[L+"-"+m]) s++; return s; };
+function toast(t){ const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
+function fb(html, kind, btns){ const c = $("fbC"); if(!html){ c.hidden = true; return; } c.hidden = false; c.className = "card " + (kind || ""); $("fb").innerHTML = html; $("fbRow").innerHTML = btns || "";
+ c.style.animation = "none"; void c.offsetWidth; c.style.animation = ""; }
+function setBlock(x, y){ $("bX").textContent = nm(x); $("bY").textContent = nm(y); }
+function setV(x, y){ VX = Math.max(-RX, Math.min(RX, x)); VY = Math.max(-RY, Math.min(RY, y)); $("inX").value = VX; $("inY").value = VY; setBlock(VX, VY); if(G && G.L >= 1 && G.L <= 2) RadarGrid.proj(VX, VY); }
+function hud(){
+ $("totS").textContent = totalStars();
+ if(!G){ $("mis").hidden = true; return; }
+ $("mis").hidden = false; $("misT").textContent = `Місія ${G.m + 1} з 10: ${LevelManager.LV[G.L].n}`;
+ let h = ""; for(let m=0;m<10;m++){ const b = SAVE.best[G.L+"-"+m] || 0; h += `<i class="${b ? "s"+b : ""}${m === G.m ? " cur" : ""}">${b ? "★" : ""}</i>`; }
+ $("mdots").innerHTML = h;
+}
+const co = (x, y) => `<span class="co cx">X = ${nm(x)}</span>, <span class="co cy">Y = ${nm(y)}</span>`;
+function startMission(L, m){
+ $("ov").hidden = true;
+ G = {L, m, task:LevelManager.gen(L, m), err:0, lock:false};
+ RadarGrid.clear(); RocketPhysics.reset(0, 0); fb("");
+ const T = G.task, LV = LevelManager.LV[L];
+ $("ctl").hidden = !(L === 1 || L === 2); $("taskX").innerHTML = "";
+ if(L === 0){ $("taskH").textContent = "📡 Знайди сигнал!"; $("taskP").innerHTML = `Сигнал іде з точки ${co(...T.t)}. Натисни на цю точку на радарі — ракета полетить туди.`; setBlock(0, 0); }
+ if(L === 1){ $("taskH").textContent = "🎛️ Проклади курс ракети!"; $("taskP").innerHTML = `Наведи ракету на космічну станцію 🛸. Подивись, де вона на радарі, налаштуй <b style="color:var(--xD)">X</b> і <b style="color:var(--yD)">Y</b> і тисни «Пуск!».`; RadarGrid.station(...T.t); setV(0, 0); }
+ if(L === 2){
+  RocketPhysics.reset(...T.s);
+  $("taskH").textContent = "🧭 Команди маневру";
+  $("taskP").innerHTML = `Ракета зараз у точці ${co(...T.s)}. Виконай команди й вкажи, де вона опиниться:`;
+  $("taskX").innerHTML = '<div class="cmds">' + (T.dx ? `<div class="cmd x">змінити X на ${sg(T.dx)}</div>` : "") + (T.dy ? `<div class="cmd y">змінити Y на ${sg(T.dy)}</div>` : "") + '</div>';
+  setV(...T.s);
+ }
+ if(L === 3){
+  $("taskH").textContent = `✨ Сузір'я «${T.name}»`;
+  $("taskP").innerHTML = "Облети зірки по черзі — натискай на точки за координатами:";
+  T.pts.forEach((p, i) => RadarGrid.starAt(p[0], p[1], "", false));
+  T.stars = [...RadarGrid.L.obj.children]; T.stars.forEach(g => g.style.display = "none");
+  drawStarList(); setBlock(0, 0);
+ }
+ hud();
+}
+function drawStarList(){ const T = G.task; $("taskX").innerHTML = '<div class="stars4">' + T.pts.map((p, i) => `<span class="${i < T.i ? "done" : i === T.i ? "now" : ""}">${i < T.i ? "⭐" : "☆"} ${i+1}: (${nm(p[0])}; ${nm(p[1])})</span>`).join("") + '</div>'; }
+/* --- розумні підказки --- */
+function explain(p, t, extra){
+ const [x, y] = p, [tx, ty] = t;
+ if(x === ty && y === tx && x !== y) return "Схоже, ти переплутав осі <b>X</b> і <b>Y</b> місцями 🔄 Спершу <b style='color:var(--xD)'>X</b> — вбік, потім <b style='color:var(--yD)'>Y</b> — вгору чи вниз.";
+ const sx = x === -tx && x !== 0, sy = y === -ty && y !== 0;
+ if(sx && (y === ty || sy)) return `Перевір знак мінус! X = ${nm(tx)} — це летіти <b>${tx < 0 ? "вліво ⬅️" : "вправо ➡️"}</b> від бази.` + (sy ? ` А Y = ${nm(ty)} — <b>${ty < 0 ? "вниз ⬇️" : "вгору ⬆️"}</b>.` : "");
+ if(sy && x === tx) return `Перевір знак мінус! Y = ${nm(ty)} — це летіти <b>${ty < 0 ? "вниз ⬇️" : "вгору ⬆️"}</b>.`;
+ if(x === tx) return `<b style="color:var(--xD)">X</b> правильний! 👍 Тепер <b style="color:var(--yD)">Y</b>: потрібно ${nm(ty)}, а в тебе ${nm(y)} — ${y < ty ? "треба вище ⬆️" : "треба нижче ⬇️"}.`;
+ if(y === ty) return `<b style="color:var(--yD)">Y</b> правильний! 👍 Тепер <b style="color:var(--xD)">X</b>: потрібно ${nm(tx)}, а в тебе ${nm(x)} — ${x < tx ? "треба правіше ➡️" : "треба лівіше ⬅️"}.`;
+ return (extra || "") + `Ракета в точці (${nm(x)}; ${nm(y)}), а треба (${nm(tx)}; ${nm(ty)}). Спершу знайди <b style="color:var(--xD)">X</b> на червоній осі, потім <b style="color:var(--yD)">Y</b> на синій.`;
+}
+function wrong(p, t, extra){
+ G.err++; Audio.err(); RadarGrid.missMark(...p);
+ let h = "✋ " + explain(p, t, extra);
+ if(G.err >= 2){ RadarGrid.hintLines(...t); h += "<br>💡 Я підсвітив потрібні лінії X і Y — шукай, де вони перетинаються."; }
+ fb(h, "bad");
+}
+async function success(p){
+ G.lock = true; Audio.radio(); RadarGrid.sparks(...p); RadarGrid.hintLines(null);
+ const st = G.err === 0 ? 3 : G.err === 1 ? 2 : 1, k = G.L + "-" + G.m;
+ if(st > (SAVE.best[k] || 0)) SAVE.best[k] = st; persist(); hud();
+ const last = G.m === 9;
+ fb(`🎉 <b>Ціль досягнуто!</b> ${"⭐".repeat(st)}${"☆".repeat(3 - st)} ${G.err ? "Помилок: " + G.err + "." : "З першої спроби!"}`, "good",
+  `<button class="btn g" id="nxB">${last ? "🏁 Завершити рівень" : "Наступна місія ▶"}</button>`);
+ $("nxB").onclick = () => { Audio.click(); last ? levelDone() : startMission(G.L, G.m + 1); };
+ $("nxB").focus({preventScroll:true});
+}
+/* --- клік по радару --- */
+let hoverP = null;
+$("radar").addEventListener("pointermove", e => {
+ if(!G || G.lock || RocketPhysics.busy) return;
+ const [x, y] = RadarGrid.toCoord(e), st = G.L === 2 ? 10 : 50;
+ const p = [RadarGrid.snap(x, st, RX), RadarGrid.snap(y, st, RY)];
+ if(hoverP && hoverP[0] === p[0] && hoverP[1] === p[1]) return; hoverP = p;
+ RadarGrid.proj(p[0], p[1], null, true);
+});
+$("radar").addEventListener("pointerleave", () => { hoverP = null; if(!G) return; if(G.L === 1 || G.L === 2) RadarGrid.proj(VX, VY); else RadarGrid.proj(null); });
+$("radar").addEventListener("click", async e => {
+ if(!G || G.lock || RocketPhysics.busy) return;
+ const [x, y] = RadarGrid.toCoord(e), st = G.L === 2 || G.L === 1 ? 10 : 50, p = [RadarGrid.snap(x, st, RX), RadarGrid.snap(y, st, RY)];
+ const T = G.task;
+ if(G.L === 1 || G.L === 2){ Audio.click(); setV(...p); return; }
+ setBlock(...p);
+ if(G.L === 0){
+  if(p[0] === T.t[0] && p[1] === T.t[1]){ RadarGrid.proj(null); await RocketPhysics.fly(p); success(p); }
+  else wrong(p, T.t);
+  return;
+ }
+ // L3: зоряний маршрут
+ const t = T.pts[T.i];
+ if(p[0] === t[0] && p[1] === t[1]){
+  RadarGrid.proj(null); G.lock = true; const from = RocketPhysics.pos.slice();
+  await RocketPhysics.fly(p);
+  const g = T.stars[T.i]; g.style.display = ""; const s = g.querySelector("polygon"); s.setAttribute("fill", "#FFC23D"); s.setAttribute("stroke", "#B97F00"); s.classList.add("lit"); g.querySelector("text").textContent = T.i + 1;
+  if(T.i > 0){ const q = T.pts[T.i - 1]; RadarGrid.el("line", {x1:RadarGrid.X(q[0]), y1:RadarGrid.Y(q[1]), x2:RadarGrid.X(t[0]), y2:RadarGrid.Y(t[1]), class:"cons"}, RadarGrid.L.cons); }
+  Audio.tone(1200 + T.i*200, .15, {type:"triangle", v:.1});
+  T.i++; RadarGrid.hintLines(null); drawStarList(); G.lock = false; G.err2 = 0;
+  if(T.i >= T.pts.length){
+   if(T.closed){ const a = T.pts[T.pts.length - 1], b = T.pts[0]; RadarGrid.el("line", {x1:RadarGrid.X(a[0]), y1:RadarGrid.Y(a[1]), x2:RadarGrid.X(b[0]), y2:RadarGrid.Y(b[1]), class:"cons"}, RadarGrid.L.cons); }
+   RadarGrid.L.trail.innerHTML = ""; success(p);
+  } else fb(`⭐ Зірку ${T.i} знайдено! Далі — точка ${co(...T.pts[T.i])}.`, "good");
+ } else wrong(p, t);
+});
+/* --- кнопки X / Y --- */
+document.querySelectorAll(".pm button").forEach(b => b.onclick = () => { if(!G || G.lock || RocketPhysics.busy) return; Audio.click(); const d = +b.dataset.d; b.dataset.ax === "x" ? setV(VX + d, VY) : setV(VX, VY + d); });
+["inX", "inY"].forEach(id => $(id).addEventListener("change", () => { const x = Math.round((+$("inX").value || 0)/10)*10, y = Math.round((+$("inY").value || 0)/10)*10; setV(x, y); }));
+$("launch").onclick = async () => {
+ if(!G || G.lock || RocketPhysics.busy) return;
+ const T = G.task, p = [VX, VY];
+ RadarGrid.proj(null); RadarGrid.L.trail.innerHTML = "";
+ const start = G.L === 2 ? T.s : [0, 0]; RocketPhysics.reset(...start);
+ await RocketPhysics.fly(p);
+ if(p[0] === T.t[0] && p[1] === T.t[1]){ if(G.L === 2) $("taskX").querySelectorAll(".cmd").forEach(c => c.classList.add("done")); success(p); return; }
+ let extra = "";
+ if(G.L === 2){
+  if(p[0] === T.dx && p[1] === T.dy && (T.s[0] || T.s[1])) extra = "Ти вказав сам зсув, а потрібна кінцева точка! Додай зсув до старту: ";
+  else if(p[0] === T.s[0] - T.dx && T.dx && p[1] === T.t[1]) { G.err++; Audio.err(); fb(`✋ Ой, ракета полетіла не в той бік по X! «змінити X на ${sg(T.dx)}» — це ${T.dx > 0 ? "вправо ➡️" : "вліво ⬅️"}. ${nm(T.s[0])} ${T.dx > 0 ? "+" : "−"} ${Math.abs(T.dx)} = ?`, "bad"); RadarGrid.missMark(...p); setTimeout(() => RocketPhysics.reset(...T.s), 900); return; }
+  else if(p[1] === T.s[1] - T.dy && T.dy && p[0] === T.t[0]) { G.err++; Audio.err(); fb(`✋ Ой, ракета полетіла не в той бік по Y! «змінити Y на ${sg(T.dy)}» — це ${T.dy > 0 ? "вгору ⬆️" : "вниз ⬇️"}. ${nm(T.s[1])} ${T.dy > 0 ? "+" : "−"} ${Math.abs(T.dy)} = ?`, "bad"); RadarGrid.missMark(...p); setTimeout(() => RocketPhysics.reset(...T.s), 900); return; }
+ }
+ wrong(p, T.t, extra);
+ setTimeout(() => { if(G && !G.lock){ RadarGrid.L.trail.innerHTML = ""; RocketPhysics.reset(...start); } }, 1100);
+};
+/* --- екрани --- */
+function confetti(){ const c = document.createElement("div"); c.className = "confetti"; const cols = ["#FFC23D","#EF5B4B","#3A86E0","#27A55B","#B18CF5"]; let h = "";
+ for(let i=0;i<70;i++) h += `<i style="--x:${Math.random()*100}vw;--s:${16+Math.random()*16}px;--c:${cols[i%5]};--d:${1.8+Math.random()*1.4}s;--dl:${Math.random()*.5}s;--dx:${(Math.random()-.5)*160}px;--rt:${(Math.random()-.5)*800}deg">${i%2?"★":"■"}</i>`;
+ c.innerHTML = h; document.body.appendChild(c); setTimeout(() => c.remove(), 3800); }
+function overlay(html){ $("ovP").innerHTML = html; $("ov").hidden = false; const b = $("ovP").querySelector(".btn"); if(b) b.focus({preventScroll:true}); }
+function levelDone(){
+ const L = G.L, s = lvStars(L), big = s >= 27 ? 3 : s >= 18 ? 2 : 1;
+ Audio.win(); confetti();
+ overlay(`<h1>${ROCKET()} Рівень пройдено!</h1><div class="big3">${"★".repeat(big)}${"☆".repeat(3 - big)}</div><p>«${LevelManager.LV[L].n}»: зібрано ⭐ ${s} з 30.</p>
+  <p style="color:var(--ink2)">${L < 3 ? "Ти справжній пілот! Наступний рівень — ще цікавіший." : "Ти — Головний пілот космофлоту! 🏅 Координати X та Y тобі підкорились."}</p>
+  <div class="row">${L < 3 ? `<button class="btn g" data-go="${L+1}">Рівень ${L+2}: ${LevelManager.LV[L+1].n} ▶</button>` : ""}<button class="btn w" data-again="${L}">↻ Ще раз</button><button class="btn w" data-menu="1">☰ Меню</button></div>`);
+}
+function menu(){
+ G = null; hud(); RadarGrid.clear(); RocketPhysics.reset(0, 0); fb(""); $("ctl").hidden = true;
+ $("taskH").textContent = "🚀 Обери рівень"; $("taskP").textContent = "Почни з «Знайди сигнал», а далі — складніше!"; $("taskX").innerHTML = ""; setBlock(0, 0);
+ let nx = [0,1,2,3].find(L => lvDone(L) < 10); if(nx === undefined) nx = 0;
+ overlay(`<h1>${ROCKET()} Координатний пілот: X та Y</h1><p>Керуй космо-ракетою на радарі. Обери рівень:</p><div class="lvls">` +
+  LevelManager.LV.map((l, L) => { const d = lvDone(L), s = lvStars(L); return `<button class="lv${L === nx ? " cur" : ""}" data-lv="${L}">${L === nx ? '<span class="here">Ти тут! 👇</span>' : ""}<span class="ic emo">${l.ic}</span><span class="t">Рівень ${L+1}. ${l.n}<small>${l.d}</small><span class="pr" style="display:block"><i style="width:${d*10}%"></i></span></span><span class="st">⭐ ${s}/30</span></button>`; }).join("") +
+  `</div><div class="row"><button class="btn g" data-lv="${nx}" style="min-height:62px;font-size:1.25rem;padding:12px 30px">🚀 Старт: рівень ${nx+1}</button><button class="btn w" data-help="1">❓ Як грати</button></div>`);
+}
+function help(){
+ overlay(`<h1>${ROCKET()} Як грати</h1><div class="info">
+  <div class="ib"><h2>📏 Вісь X — червона</h2><p>Показує, наскільки летіти <b>вбік</b>: плюс — вправо ➡️, мінус — вліво ⬅️.</p></div>
+  <div class="ib"><h2>📐 Вісь Y — синя</h2><p>Показує, наскільки летіти <b>вгору чи вниз</b>: плюс — вгору ⬆️, мінус — вниз ⬇️.</p></div>
+  <div class="ib"><h2>🛰️ Чотири рівні по 10 місій</h2><ul><li><b>Знайди сигнал</b> — натисни на точку за координатами.</li><li><b>Задай курс</b> — кнопками ±10 і ±50 налаштуй блок «летіти в X Y».</li><li><b>Команди маневру</b> — «змінити X на +50»: де опиниться ракета?</li><li><b>Зоряний маршрут</b> — облети зірки й накресли сузір'я.</li></ul><p style="margin-top:6px">Ракета летить спершу по X, а потім по Y — так видно кожну вісь. З першої спроби — 3 зірки!</p></div>
+ </div><div class="row"><button class="btn g" data-menu="1">До рівнів ▶</button></div>`);
+}
+$("ov").addEventListener("click", e => {
+ const b = e.target.closest("[data-lv],[data-go],[data-again],[data-menu],[data-help]"); if(!b) return; Audio.click();
+ if(b.dataset.lv != null){ const L = +b.dataset.lv; let m = 0; while(m < 9 && SAVE.best[L+"-"+m]) m++; startMission(L, m); }
+ else if(b.dataset.go != null) startMission(+b.dataset.go, 0);
+ else if(b.dataset.again != null) startMission(+b.dataset.again, 0);
+ else if(b.dataset.help) help(); else menu();
+});
+$("menuB").onclick = () => { Audio.click(); menu(); };
+$("helpB").onclick = () => { Audio.click(); help(); };
+const sndUI = () => { $("sndB").textContent = SAVE.snd ? "🔊" : "🔇"; $("sndB").setAttribute("aria-label", SAVE.snd ? "Вимкнути звук" : "Увімкнути звук"); };
+$("sndB").onclick = () => { SAVE.snd = !SAVE.snd; persist(); sndUI(); Audio.click(); };
+$("mdots").addEventListener("click", () => {});
+document.addEventListener("keydown", e => { if(e.key === "Enter" && $("nxB") && !$("fbC").hidden && document.activeElement !== $("inX") && document.activeElement !== $("inY")) $("nxB").click(); });
+
+$("brand").innerHTML = ROCKET() + "<b>Координатний пілот: X та Y</b>";
+RadarGrid.build(); sndUI(); hud();
+if(!SAVE.seen){ SAVE.seen = true; persist(); help(); } else menu();
+window.PILOT = {get G(){ return G; }, startMission, RadarGrid, RocketPhysics, LevelManager, SAVE, setV, launch:() => $("launch").onclick(),
+ clickAt:(x, y) => { const r = $("radar").getBoundingClientRect(), vb = 880/r.width; $("radar").dispatchEvent(new MouseEvent("click", {clientX:r.left + (x + 220)*2/vb, clientY:r.top + (170 - y)*2/vb, bubbles:true})); }};
+})();
+</script>
+</body>
+</html>
