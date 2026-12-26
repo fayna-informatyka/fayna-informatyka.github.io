@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Скарби на мапі</title>
+<meta name="claude:search" content="Тренажер з координатної сітки для 1–3 класу: піратська карта 6×6 з літерами А–Е та цифрами 1–6, де учень розкопує скрині за координатами, сам визначає координати маяка, якоря чи папуги, розставляє мітки й прокладає маршрути кораблика. Як «Морський бій» для малечі. 8 рівнів у двох режимах, випадкові завдання, пояснення помилок і нагорода «Головний картограф».">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{--ink:#3A2E22;--ink2:#7A6750;--parch:#FBF1DA;--parch2:#F4E3BE;--line:#EBD9B1;--lineD:#DCC08A;
+ --sea:#5CC8D6;--sea2:#3FB2C4;--seaD:#2A93A6;--sand:#F3D9A0;--sandD:#DDB56A;--coral:#FF7A6B;--coralD:#E2574A;--gold:#FFC53D;--goldD:#E0A010;--ok:#2DB36A;--okD:#1F8F52;
+ --soft:0 2px 0 var(--line),0 14px 30px rgba(110,78,30,.12);color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html{background:#F6E6C4}
+html,body{height:100%;margin:0;font-family:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:radial-gradient(ellipse at 25% 0%,#FFF8E6 0,#F8EACB 50%,#EFD9A9 100%) fixed;overflow:auto}
+button{font:inherit;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid #4FB6F0;outline-offset:3px}
+[hidden]{display:none!important}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#app{min-height:100%;display:flex;flex-direction:column}
+/* ---------- верхня панель ---------- */
+#hud{display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(180deg,#4DC2D2,#36ABBE);box-shadow:0 4px 0 var(--seaD),0 10px 24px rgba(42,147,166,.2);flex-wrap:wrap;position:sticky;top:0;z-index:5;margin-bottom:4px}
+.lvname{font-weight:900;font-size:1.12rem;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);border:0;border-radius:999px;padding:5px 14px;font-weight:900;min-height:42px;box-shadow:0 3px 0 var(--seaD)}
+/* ---------- тактильні кнопки ---------- */
+.btn{--bg:var(--gold);--sh:var(--goldD);min-height:50px;padding:10px 20px;border-radius:18px;border:1.5px solid var(--sh);background:var(--bg);font-weight:900;font-size:1.08rem;box-shadow:0 5px 0 var(--sh);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .07s,box-shadow .07s,filter .15s}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
+.btn:disabled{opacity:.45;cursor:default;transform:none;box-shadow:0 5px 0 var(--sh);filter:grayscale(.3)}
+.btn.w{--bg:#FFFDF6;--sh:var(--lineD)}.btn.g{--bg:var(--ok);--sh:var(--okD);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.btn.sm{min-height:42px;padding:6px 14px;font-size:1rem;box-shadow:0 4px 0 var(--sh)}
+.btn.sm:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sh)}
+#hud .btn.w{--sh:#2A8798;border-color:#fff}
+/* ---------- гра ---------- */
+#game{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:18px;padding:14px 16px 24px;max-width:1240px;width:100%;margin:0 auto;align-items:start;align-content:start}
+/* мапа */
+#mapBox{position:relative;border-radius:30px;padding:18px 18px 16px;background:
+ radial-gradient(circle at 12% 15%,rgba(255,255,255,.55),transparent 40%),
+ linear-gradient(160deg,#FFF6DF,#F6E3B8 60%,#EFD49B);
+ box-shadow:0 3px 0 var(--lineD),0 18px 36px rgba(110,78,30,.16),inset 0 0 0 6px rgba(255,255,255,.35),inset 0 0 60px rgba(176,128,60,.22);overflow:hidden}
+#mapBox::before{content:"🧭";position:absolute;right:10px;bottom:6px;font-size:3.2rem;opacity:.22;transform:rotate(-12deg);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;pointer-events:none}
+#mapBox::after{content:"";position:absolute;left:-20px;top:-20px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(176,128,60,.18),transparent 65%);pointer-events:none}
+#map{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:5px;width:min(100%,calc(100vh - 200px));min-width:280px;margin:0 auto;user-select:none;-webkit-user-select:none;padding:8px;border-radius:24px;background:linear-gradient(180deg,#9FDCE5,#7ECFDC);box-shadow:inset 0 2px 10px rgba(20,90,110,.25)}
+.hd{display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(1.1rem,3vw,1.6rem);border-radius:12px;min-width:36px;min-height:36px;color:#1F5E6B;background:rgba(255,255,255,.75);box-shadow:0 2px 0 rgba(31,94,107,.25);transition:background .15s,color .15s,transform .15s}
+.hd:first-child{background:none;box-shadow:none}
+.hd.on{background:var(--ink);color:#FFE7A1;transform:scale(1.08)}
+.hd.pk{background:var(--gold);color:var(--ink);box-shadow:0 3px 0 var(--goldD);transform:scale(1.1)}
+.hd.hl{background:#FFE066;color:var(--ink);box-shadow:0 0 0 3px #F59F00 inset}
+.cell{aspect-ratio:1;border:0;border-radius:14px;background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='16'%3E%3Cpath d='M0 8 Q11 1 22 8 T44 8' fill='none' stroke='%23ffffff' stroke-opacity='.5' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") 0 30%/44px 16px repeat-x,
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='16'%3E%3Cpath d='M0 8 Q11 1 22 8 T44 8' fill='none' stroke='%23ffffff' stroke-opacity='.3' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 22px 75%/44px 16px repeat-x,
+ linear-gradient(180deg,var(--sea),var(--sea2));
+ position:relative;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08),0 2px 0 rgba(31,94,107,.2);transition:transform .12s,box-shadow .12s,filter .15s;animation:waves 6s linear infinite}
+@keyframes waves{to{background-position:44px 30%,-22px 75%,0 0}}
+.cell:hover,.cell.hov{box-shadow:0 0 0 4px #fff,0 6px 14px rgba(31,94,107,.3);transform:translateY(-2px);z-index:2}
+.cell.cross{filter:brightness(1.08) saturate(1.1)}
+.cell.cross::before{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(255,255,255,.18);pointer-events:none}
+.cell.pk{filter:brightness(1.1)}
+.cell.pk::before{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(255,197,61,.3);pointer-events:none}
+.cell.pkx{box-shadow:0 0 0 4px var(--gold),0 6px 14px rgba(224,160,16,.35);z-index:2}
+.cell.hl{box-shadow:0 0 0 4px #F59F00}
+.cell.hl::after{content:"";position:absolute;inset:0;border-radius:14px;background:rgba(255,224,102,.45);pointer-events:none}
+.cell.isl{background:radial-gradient(circle at 50% 56%,#F7DFA6 0 30%,#E9C178 31% 37%,rgba(255,255,255,.7) 38% 42%,transparent 43%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='16'%3E%3Cpath d='M0 8 Q11 1 22 8 T44 8' fill='none' stroke='%23ffffff' stroke-opacity='.4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 0 85%/44px 16px repeat-x,linear-gradient(180deg,var(--sea),var(--sea2))}
+.cell .ob{font-size:clamp(1.3rem,5vw,2.5rem);line-height:1;position:relative;z-index:1;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
+.cell.isl .ob{animation:sway 3.5s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.cell .ob svg{width:clamp(28px,8vw,56px);height:auto;display:block}
+.cell.miss{animation:wob .5s,waves 6s linear infinite}
+@keyframes wob{20%{transform:rotate(-7deg) scale(.96)}45%{transform:rotate(6deg)}70%{transform:rotate(-3deg)}}
+.cell.good{box-shadow:0 0 0 4px var(--ok),0 0 22px rgba(45,179,106,.55);animation:found .6s cubic-bezier(.3,1.6,.5,1),waves 6s linear infinite;z-index:3}
+@keyframes found{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.cell.good .ob{animation:chest .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes chest{0%{transform:translateY(10px) scale(.6)}100%{transform:none}}
+.bub{position:absolute;left:50%;top:40%;font-size:1.4rem;pointer-events:none;animation:bub 1s ease-out forwards;z-index:4}
+@keyframes bub{from{transform:translate(-50%,0) scale(.6);opacity:1}to{transform:translate(calc(-50% + var(--bx,0px)),-58px) scale(1.15);opacity:0}}
+.ring{position:absolute;inset:-6px;border-radius:18px;border:3px solid rgba(255,255,255,.9);pointer-events:none;animation:ring .7s ease-out forwards;z-index:4}
+@keyframes ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+.spark{position:absolute;width:10px;height:10px;border-radius:3px;pointer-events:none;z-index:6;animation:fly .9s ease-out forwards}
+.spark:nth-child(3n){border-radius:50%;width:8px;height:8px}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
+.lid{transform-origin:6px 22px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.open .lid{transform:rotate(-38deg)}
+.coins{opacity:0;transition:opacity .4s .2s}.open .coins{opacity:1}
+.arrow{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(1.2rem,4vw,2rem);font-weight:900;color:var(--coralD);z-index:3;pointer-events:none;text-shadow:0 2px 0 #fff}
+/* ---------- права панель ---------- */
+#side{display:grid;gap:14px}
+.box{background:#FFFDF7;border:1.5px solid var(--line);border-radius:24px;padding:14px 16px;box-shadow:var(--soft)}
+.box:first-child{padding:10px 14px}
+#ask{font-size:clamp(1.18rem,2.5vw,1.5rem);font-weight:900;line-height:1.38}
+#ask .co{display:inline-block;background:linear-gradient(180deg,#FFD866,var(--gold));color:var(--ink);border-radius:12px;padding:1px 12px;letter-spacing:1px;box-shadow:0 3px 0 var(--goldD);margin:0 2px}
+#ask small{display:block;font-size:.66em;font-weight:800;color:var(--ink2);margin-top:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:1.5px solid var(--sandD);border-radius:14px;padding:5px 14px;font-weight:900;font-size:1.3rem;background:#FFF6DE;box-shadow:0 3px 0 var(--sandD);transition:all .2s}
+.chip.done{background:#DDF6E6;border-color:#8DD7AA;box-shadow:0 3px 0 #8DD7AA;color:#1F8F52;text-decoration:line-through}
+.chip.done::after{content:" ✓"}
+.pick{background:linear-gradient(180deg,#FFFDF7,#FFF6E2)}
+.pick h3{margin:4px 0 8px;font-size:1rem;font-weight:900;display:flex;align-items:center;gap:6px;color:var(--ink2)}
+.pick h3::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--sea)}
+.pick h3:first-of-type::before{background:var(--gold)}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.key{position:relative;min-height:56px;border-radius:16px;border:1.5px solid var(--sandD);background:radial-gradient(circle at 35% 30%,#FFFBEF,#FBE8BE);font-weight:900;font-size:1.5rem;box-shadow:0 4px 0 var(--sandD);transition:transform .07s,box-shadow .07s,background .15s}
+#kN .key{border-color:#8CCFDA;background:radial-gradient(circle at 35% 30%,#F2FCFE,#CBEEF4);box-shadow:0 4px 0 #8CCFDA}
+.key:hover{transform:translateY(-2px)}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sandD)}
+.key.on{background:radial-gradient(circle at 35% 30%,#FFE58A,var(--gold));border-color:var(--goldD);box-shadow:0 4px 0 var(--goldD),0 0 0 3px rgba(255,197,61,.35);transform:translateY(-2px)}
+#kN .key.on{background:radial-gradient(circle at 35% 30%,#9FE6F0,var(--sea));border-color:var(--seaD);box-shadow:0 4px 0 var(--seaD),0 0 0 3px rgba(92,200,214,.35);color:#fff}
+.key.on::after{content:"✓";position:absolute;top:-8px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:.75rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 var(--okD)}
+#ans{display:flex;align-items:center;gap:10px;margin-top:14px}
+#ansV{flex:1;min-height:60px;border:2px dashed var(--sandD);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.1rem;font-weight:900;background:#fff;letter-spacing:3px;color:var(--ink2)}
+#ansV.full{border-style:solid;border-color:var(--goldD);background:linear-gradient(180deg,#FFF3C4,#FFE58A);color:var(--ink);box-shadow:0 4px 0 var(--goldD);animation:popv .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popv{0%{transform:scale(.9)}100%{transform:none}}
+#okB{min-height:60px}
+#okB:not(:disabled){animation:ready 1.6s ease-in-out infinite}
+@keyframes ready{0%,100%{box-shadow:0 5px 0 var(--okD),0 0 0 0 rgba(45,179,106,.0)}50%{box-shadow:0 5px 0 var(--okD),0 0 0 7px rgba(45,179,106,.22)}}
+#fbBox{animation:fbin .25s ease-out}
+@keyframes fbin{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+#fb{font-weight:800;font-size:1.04rem;line-height:1.45;min-height:24px}
+#fbBox:has(#fb.bad){background:#FFF1EE;border-color:#F8C6BE}
+#fbBox:has(#fb.good){background:#ECFAF2;border-color:#A9E3C2}
+#fb.bad{color:#B4382C}#fb.good{color:#1F8F52}
+#fb b{background:#fff;border:1.5px solid currentColor;border-radius:8px;padding:0 6px}
+.prog{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-weight:900;color:var(--ink2)}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--lineD);background:#fff;box-shadow:0 2px 0 var(--lineD);transition:all .2s}
+.dot.ok{background:var(--ok);border-color:var(--okD);box-shadow:0 2px 0 var(--okD)}.dot.bad{background:#FFB65C;border-color:#E08A1E;box-shadow:0 2px 0 #E08A1E}
+.dot.cur{border-color:var(--sea);box-shadow:0 0 0 4px rgba(92,200,214,.35);animation:dotp 1.4s ease-in-out infinite}
+@keyframes dotp{50%{transform:scale(1.15)}}
+/* ---------- оверлеї ---------- */
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(40,70,80,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:auto}
+.panel{background:linear-gradient(170deg,#FFFAEC,#F8EACB);border:0;border-radius:34px;box-shadow:0 4px 0 var(--lineD),0 24px 48px rgba(60,40,10,.22),inset 0 0 0 6px rgba(255,255,255,.4);padding:24px;max-width:940px;width:100%;text-align:center;margin:auto;animation:rise .3s ease-out}
+@keyframes rise{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.panel h1{margin:0 0 6px;font-size:clamp(1.8rem,5vw,2.6rem);font-weight:900}
+.panel p{margin:6px 0;font-size:1.08rem;font-weight:700;line-height:1.4}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0;text-align:left}
+.mode{--mc:var(--sea);--md:var(--seaD);--ml:#E5F7FA;background:#fff;border:0;border-radius:26px;padding:14px 14px 10px;box-shadow:0 4px 0 var(--md),0 14px 28px rgba(60,40,10,.12);position:relative;overflow:hidden}
+.mode.m1{--mc:var(--coral);--md:var(--coralD);--ml:#FFEEEB}
+.mode::before{content:"";position:absolute;left:0;right:0;top:0;height:96px;background:linear-gradient(135deg,var(--mc),color-mix(in srgb,var(--mc) 70%,#fff));z-index:0}
+.mode>*{position:relative;z-index:1}
+.mode h2{margin:0 0 2px;font-size:1.3rem;font-weight:900;display:flex;gap:10px;align-items:center;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.mode h2 .emo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;text-shadow:none;font-size:1.5rem}
+.mode>p{color:#fff!important;font-weight:800!important;opacity:.95;margin:0 0 18px!important}
+.mode .mst{position:absolute;right:14px;top:16px;background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px;font-weight:900;font-size:.92rem;color:var(--ink)}
+.lv{position:relative;display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;min-height:64px;border:1.5px solid var(--line);border-radius:18px;background:#FFFDF8;padding:6px 12px;font-weight:900;text-align:left;box-shadow:0 4px 0 var(--line);transition:transform .07s,box-shadow .07s}
+.lv:hover{transform:translateY(-2px)}
+.lv:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.lv .n{width:40px;height:40px;border-radius:14px;background:var(--ml);color:var(--md);display:flex;align-items:center;justify-content:center;flex:none;font-size:1.15rem;box-shadow:inset 0 -2px 0 rgba(0,0,0,.06)}
+.lv .t{flex:1;line-height:1.2}.lv .t small{display:block;font-weight:700;color:var(--ink2);font-size:.85rem;margin-top:2px}
+.lv .st{color:#E9DCC0;letter-spacing:1px;white-space:nowrap;font-size:1.15rem}
+.lv.done{background:var(--ml);border-color:color-mix(in srgb,var(--mc) 40%,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--mc) 40%,#fff)}
+.lv.done .n{background:var(--mc);color:#fff}
+.lv.done .st{color:#F5A800;text-shadow:0 1px 0 #B97C00}
+.lv.cur{border:2px solid var(--mc);animation:curp 1.8s ease-in-out infinite}
+@keyframes curp{0%,100%{box-shadow:0 4px 0 var(--md),0 0 0 0 transparent}50%{box-shadow:0 4px 0 var(--md),0 0 0 6px color-mix(in srgb,var(--mc) 25%,transparent)}}
+.lv .here{position:absolute;right:10px;top:-11px;background:var(--mc);color:#fff;font-size:.74rem;font-weight:900;padding:2px 9px;border-radius:999px;box-shadow:0 2px 0 var(--md)}
+#go{min-height:62px;font-size:1.25rem;padding:12px 30px}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:12px 16px;box-shadow:0 3px 0 var(--line)}
+.ib:nth-child(1){background:#E9F8FB}.ib:nth-child(2){background:#FFF4DA}.ib:nth-child(3){background:#FFEFEC}
+.ib h2{margin:0 0 6px;font-size:1.15rem;font-weight:900}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--gold);border:1.5px solid var(--goldD);box-shadow:0 3px 0 var(--goldD);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.big3{font-size:3.2rem;letter-spacing:6px;color:#F5A800;margin:4px 0;text-shadow:0 3px 0 #C98A00}
+.medal{font-size:5rem;line-height:1;margin:6px 0;animation:found .7s cubic-bezier(.3,1.6,.5,1)}
+.cert{border:3px dashed var(--sandD);border-radius:22px;padding:14px;background:#FFFCF2;margin:10px auto;max-width:560px}
+@media (max-width:860px){#game{grid-template-columns:1fr}#map{width:min(100%,560px)}.modes{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <span class="pill" title="Знайдено">🧰 <b id="fC">0</b></span>
+  <span class="pill" title="Правильно поспіль">🔥 <b id="cC">0</b></span>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="game">
+  <div id="mapBox"><div id="map" role="grid" aria-label="Карта 6 на 6"></div></div>
+  <div id="side">
+   <div class="box"><div class="prog" id="prog"></div></div>
+   <div class="box"><div id="ask"></div><div id="chips" class="chips"></div></div>
+   <div class="box pick" id="pick" hidden>
+    <h3>Літера — стовпець</h3><div class="keys" id="kL"></div>
+    <h3 style="margin-top:10px">Цифра — рядок</h3><div class="keys" id="kN"></div>
+    <div id="ans"><div id="ansV">?</div><button class="btn g" id="okB" type="button">Перевірити</button></div>
+   </div>
+   <div class="box" id="fbBox" hidden><div id="fb" aria-live="polite"></div></div>
+  </div>
+ </div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const LET = ["А","Б","В","Г","Д","Е"], N = 6;
+const KEY = "edu_map_v1";
+
+/* =========================================================
+   GridLogic — координати
+   ========================================================= */
+const Grid = {
+ name: (c, r) => LET[c] + (r + 1),
+ rand: () => [Math.floor(Math.random()*N), Math.floor(Math.random()*N)],
+ same: (a, b) => a[0] === b[0] && a[1] === b[1],
+ inside: (c, r) => c >= 0 && r >= 0 && c < N && r < N,
+ // пояснення промаху: що натиснуто і що потрібно
+ explain(p, t){
+  const cn = Grid.name(...p), tn = Grid.name(...t);
+  let s = "Ти натиснув на <b>" + cn + "</b> (стовпець " + LET[p[0]] + ", рядок " + (p[1]+1) + "), а нам потрібен стовпець <b>" + LET[t[0]] + "</b> і рядок <b>" + (t[1]+1) + "</b>.";
+  if(p[0] === t[1] && p[1] === t[0] && p[0] !== p[1]) s += " Схоже, ти переплутав стовпець і рядок: спершу літера зверху, потім цифра збоку.";
+  else if(p[0] === t[0]) s += " Стовпець правильний! Тепер знайди потрібний рядок " + (p[1] > t[1] ? "вище ⬆️" : "нижче ⬇️") + ".";
+  else if(p[1] === t[1]) s += " Рядок правильний! Тепер знайди потрібний стовпець " + (p[0] > t[0] ? "лівіше ⬅️" : "правіше ➡️") + ".";
+  else if(Math.abs(p[0]-t[0]) + Math.abs(p[1]-t[1]) === 1) s += " Майже! Скарб зовсім поруч.";
+  return s;
+ }
+};
+const DIRS = {r:[1,0,"праворуч","➡️"], l:[-1,0,"ліворуч","⬅️"], u:[0,-1,"вгору","⬆️"], d:[0,1,"вниз","⬇️"]};
+const steps = n => n + " " + (n === 1 ? "крок" : n < 5 ? "кроки" : "кроків");
+
+/* =========================================================
+   LevelGenerator — 8 рівнів у двох режимах
+   ========================================================= */
+const OBJ = {chest:["скриня","скриню"], light:["маяк","маяк"], anchor:["якір","якір"], parrot:["папуга","папугу"], ship:["кораблик","кораблик"]};
+const LEVELS = [
+ {m:0, ty:"find",   n:"Перший скарб",      d:"Розкопай скриню за координатою", r:5},
+ {m:0, ty:"series", n:"Три скарби підряд",  d:"Знайди три скрині одну за одною", r:4},
+ {m:0, ty:"marks",  n:"Розстав мітки",      d:"Постав прапорці на вказані клітинки", r:4},
+ {m:0, ty:"route",  n:"Маршрут кораблика",  d:"Пройди кроки й знайди, де скарб", r:5},
+ {m:1, ty:"name",   n:"Де скриня?",         d:"Обери літеру й цифру скрині", r:5},
+ {m:1, ty:"names",  n:"Острів скарбів",     d:"Визнач координати маяка, якоря, папуги", r:5},
+ {m:1, ty:"routeN", n:"Куди припливе?",     d:"Порахуй кроки й запиши координату", r:5},
+ {m:1, ty:"mix",    n:"Великий скарб",      d:"Усі завдання разом — для справжнього картографа", r:6}
+];
+const MODES = [["🧭","Знайди скарб","Натискай на клітинку за координатою"],["✍️","Познач координати","Сам визнач літеру й цифру"]];
+function freeCells(k, avoid){
+ const out = [], used = new Set((avoid || []).map(p => p + ""));
+ while(out.length < k){ const p = Grid.rand(); if(!used.has(p + "")){ used.add(p + ""); out.push(p); } }
+ return out;
+}
+function makeRoute(){
+ for(let tries = 0; tries < 200; tries++){
+  const s = Grid.rand(), moves = [], k = Math.random() < .5 ? 2 : 3; let [c, r] = s, prev = null, ok = true;
+  for(let i=0;i<k;i++){
+   const keys = Object.keys(DIRS).filter(x => x !== prev && !(prev && DIRS[x][0] === -DIRS[prev][0] && DIRS[x][1] === -DIRS[prev][1]));
+   const dk = keys[Math.floor(Math.random()*keys.length)], n = 1 + Math.floor(Math.random()*3);
+   const nc = c + DIRS[dk][0]*n, nr = r + DIRS[dk][1]*n;
+   if(!Grid.inside(nc, nr)){ ok = false; break; }
+   moves.push([dk, n]); c = nc; r = nr; prev = dk;
+  }
+  if(ok && !(c === s[0] && r === s[1])) return {s, moves, t:[c, r]};
+ }
+ return {s:[0,0], moves:[["r",2],["d",1]], t:[2,1]};
+}
+function routeText(R){ return R.moves.map(([d, n]) => steps(n) + " " + DIRS[d][2]).join(", "); }
+function genTask(ty){
+ if(ty === "mix") ty = ["find","series","marks","route","name","names","routeN"][Math.floor(Math.random()*7)];
+ const isl = freeCells(3);
+ if(ty === "find")   return {ty, isl, t:freeCells(1, isl)[0]};
+ if(ty === "series") return {ty, isl, list:freeCells(3, isl), i:0};
+ if(ty === "marks")  return {ty, isl, list:freeCells(3, isl), done:new Set()};
+ if(ty === "route" || ty === "routeN"){ const R = makeRoute(); return {ty, isl:freeCells(2, [R.s, R.t]), R, t:R.t}; }
+ if(ty === "name")   { const t = freeCells(1, isl)[0]; return {ty, isl, t, obj:"chest", objs:[["chest", t]]}; }
+ const ps = freeCells(4, isl), kinds = ["light","anchor","parrot","chest"].sort(() => Math.random() - .5), objs = kinds.map((k, i) => [k, ps[i]]), q = objs[Math.floor(Math.random()*4)];
+ return {ty:"names", isl, objs, obj:q[0], t:q[1]};
+}
+
+/* =========================================================
+   Audio
+   ========================================================= */
+let AC = null;
+const Audio = {
+ ctx(){ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); return AC; },
+ tone(f, d, type, v, delay){ if(!ST.snd) return; try{ const a = Audio.ctx(), t = a.currentTime + (delay||0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v || .1, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02); }catch(_){} },
+ click(){ Audio.tone(620, .05, "triangle", .07); },
+ coins(){ [1568, 2093, 1760, 2349, 2637].forEach((f, i) => Audio.tone(f, .16, "triangle", .07, i*.07)); },
+ splash(){ if(!ST.snd) return; try{ const a = Audio.ctx(), len = a.sampleRate*.45, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, 2.2);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = b; f.type = "lowpass"; f.frequency.value = 900; g.gain.value = .32;
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start(); Audio.tone(300, .25, "sine", .06, .05); }catch(_){} },
+ win(){ [523, 659, 784, 1047].forEach((f, i) => Audio.tone(f, .22, "triangle", .1, i*.12)); }
+};
+
+/* =========================================================
+   State і збереження
+   ========================================================= */
+const ST = (() => { let d = {}; try{ d = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(_){ d = {}; } return {stars:d.stars || {}, snd:d.snd !== false, award:!!d.award, found:d.found || 0}; })();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({stars:ST.stars, snd:ST.snd, award:ST.award, found:ST.found})); }catch(_){} }
+let G = null;   // поточна гра {L, k, err, errT, task, combo, res:[]}
+
+/* =========================================================
+   UI
+   ========================================================= */
+const ICON = {
+ chest: '<svg viewBox="0 0 48 40" aria-hidden="true"><g class="coins"><circle cx="17" cy="16" r="5" fill="#FFD43B" stroke="#B8860B" stroke-width="1.5"/><circle cx="26" cy="13" r="5" fill="#FFE066" stroke="#B8860B" stroke-width="1.5"/><circle cx="33" cy="17" r="4.5" fill="#FCC419" stroke="#B8860B" stroke-width="1.5"/></g><rect x="6" y="20" width="36" height="17" rx="3" fill="#A0612F" stroke="#3B2A1A" stroke-width="2.5"/><rect x="6" y="25" width="36" height="3" fill="#F5B700"/><rect x="21" y="23" width="6" height="8" rx="1.5" fill="#F5B700" stroke="#3B2A1A" stroke-width="1.5"/><g class="lid"><path d="M6 21 Q6 9 24 9 Q42 9 42 21 Z" fill="#B8723A" stroke="#3B2A1A" stroke-width="2.5"/><rect x="22" y="9" width="4" height="12" fill="#F5B700"/></g></svg>',
+ light: '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M14 44 L17 14 H23 L26 44 Z" fill="#fff" stroke="#3B2A1A" stroke-width="2.5"/><path d="M15.2 33 H24.8 L25.6 40 H14.4 Z M16.3 22 H23.7 L24.3 28 H15.7 Z" fill="#E03131"/><rect x="15" y="8" width="10" height="7" rx="1" fill="#FFE066" stroke="#3B2A1A" stroke-width="2.5"/><path d="M14 8 L20 2 L26 8 Z" fill="#E03131" stroke="#3B2A1A" stroke-width="2"/><path d="M27 10 L38 6 M27 12 L38 14" stroke="#F5B700" stroke-width="2.5" stroke-linecap="round"/><rect x="10" y="43" width="20" height="4" rx="2" fill="#868E96" stroke="#3B2A1A" stroke-width="2"/></svg>',
+ anchor: '<span class="emo">⚓</span>', parrot: '<span class="emo">🦜</span>', ship: '<span class="emo">⛵</span>', flag: '<span class="emo">🚩</span>', isl: '<span class="emo">🌴</span>'
+};
+function buildMap(){
+ let h = '<div class="hd" aria-hidden="true"></div>' + LET.map((l, c) => '<div class="hd" data-hc="'+c+'">'+l+'</div>').join("");
+ for(let r=0;r<N;r++){
+  h += '<div class="hd" data-hr="'+r+'">'+(r+1)+'</div>';
+  for(let c=0;c<N;c++) h += '<button type="button" class="cell" data-c="'+c+'" data-r="'+r+'" aria-label="'+Grid.name(c, r)+'"></button>';
+ }
+ $("map").innerHTML = h;
+}
+const cellEl = (c, r) => $("map").querySelector('.cell[data-c="'+c+'"][data-r="'+r+'"]');
+function cross(c, r){
+ $("map").querySelectorAll(".hd.on,.cell.cross").forEach(e => e.classList.remove("on","cross"));
+ if(c == null) return;
+ $("map").querySelector('[data-hc="'+c+'"]').classList.add("on"); $("map").querySelector('[data-hr="'+r+'"]').classList.add("on");
+ $("map").querySelectorAll('.cell[data-c="'+c+'"],.cell[data-r="'+r+'"]').forEach(e => e.classList.add("cross"));
+}
+$("map").addEventListener("pointerover", e => { const b = e.target.closest(".cell"); if(b) cross(+b.dataset.c, +b.dataset.r); });
+$("map").addEventListener("pointerleave", () => cross(null));
+$("map").addEventListener("focusin", e => { const b = e.target.closest(".cell"); if(b) cross(+b.dataset.c, +b.dataset.r); });
+function hl(t){
+ $("map").querySelectorAll(".hd.hl,.cell.hl").forEach(e => e.classList.remove("hl"));
+ if(!t) return;
+ $("map").querySelector('[data-hc="'+t[0]+'"]').classList.add("hl"); $("map").querySelector('[data-hr="'+t[1]+'"]').classList.add("hl");
+ $("map").querySelectorAll('.cell[data-c="'+t[0]+'"],.cell[data-r="'+t[1]+'"]').forEach(e => e.classList.add("hl"));
+}
+function put(p, html, cls){ const e = cellEl(...p); e.innerHTML = '<span class="ob'+(cls ? " "+cls : "")+'">'+html+'</span>'; return e; }
+function fb(t, kind){ const e = $("fb"); e.innerHTML = t; e.className = kind || ""; const bx = $("fbBox"); bx.hidden = !t; if(t){ bx.style.animation = "none"; void bx.offsetWidth; bx.style.animation = ""; } }
+function sparks(el){
+ if(el.classList && el.classList.contains("cell")){ const g = document.createElement("span"); g.className = "ring"; el.appendChild(g); setTimeout(() => g.remove(), 750); }
+ const r = el.getBoundingClientRect(), box = $("mapBox").getBoundingClientRect(), cols = ["#FFD43B","#FF6B6B","#4DABF7","#69DB7C","#F783AC","#FFA94D"];
+ for(let i=0;i<22;i++){ const s = document.createElement("i"); s.className = "spark"; s.style.left = (r.left - box.left + r.width/2) + "px"; s.style.top = (r.top - box.top + r.height/2) + "px";
+  s.style.background = cols[i % cols.length]; const a = Math.random()*Math.PI*2, d = 40 + Math.random()*70; s.style.setProperty("--dx", Math.cos(a)*d + "px"); s.style.setProperty("--dy", Math.sin(a)*d - 30 + "px");
+  $("mapBox").appendChild(s); setTimeout(() => s.remove(), 950); }
+}
+function missFx(el){ el.classList.remove("miss"); void el.offsetWidth; el.classList.add("miss");
+ [-22, 0, 22].forEach((bx, i) => { const b = document.createElement("span"); b.className = "bub emo"; b.textContent = "💧"; b.style.setProperty("--bx", bx + "px"); b.style.animationDelay = (i*.06) + "s"; b.style.fontSize = (i === 1 ? 1.5 : 1.05) + "rem"; el.appendChild(b); setTimeout(() => b.remove(), 1150); }); Audio.splash(); try{ navigator.vibrate && navigator.vibrate(80); }catch(_){} }
+function progress(){
+ const lv = LEVELS[G.L]; let h = '<span>Завдання:</span>';
+ for(let i=0;i<lv.r;i++) h += '<span class="dot'+(G.res[i] === 1 ? " ok" : G.res[i] === 0 ? " bad" : i === G.k ? " cur" : "")+'"></span>';
+ $("prog").innerHTML = h; $("fC").textContent = ST.found; $("cC").textContent = G.combo;
+}
+
+/* ---------- вибір координати (режим 2) ---------- */
+let pickL = null, pickN = null;
+function buildKeys(){
+ $("kL").innerHTML = LET.map((l, i) => '<button type="button" class="key" data-l="'+i+'">'+l+'</button>').join("");
+ $("kN").innerHTML = LET.map((_, i) => '<button type="button" class="key" data-n="'+i+'">'+(i+1)+'</button>').join("");
+}
+function pickUI(){
+ $("kL").querySelectorAll(".key").forEach(k => k.classList.toggle("on", +k.dataset.l === pickL));
+ $("kN").querySelectorAll(".key").forEach(k => k.classList.toggle("on", +k.dataset.n === pickN));
+ $("ansV").textContent = (pickL != null ? LET[pickL] : "?") + (pickN != null ? (pickN + 1) : "?");
+ $("okB").disabled = pickL == null || pickN == null;
+ $("ansV").classList.toggle("full", pickL != null && pickN != null);
+ $("map").querySelectorAll(".hd.pk,.cell.pk,.cell.pkx").forEach(e => e.classList.remove("pk","pkx"));
+ if(pickL != null){ $("map").querySelector('[data-hc="'+pickL+'"]').classList.add("pk"); $("map").querySelectorAll('.cell[data-c="'+pickL+'"]').forEach(e => e.classList.add("pk")); }
+ if(pickN != null){ $("map").querySelector('[data-hr="'+pickN+'"]').classList.add("pk"); $("map").querySelectorAll('.cell[data-r="'+pickN+'"]').forEach(e => e.classList.add("pk")); }
+ if(pickL != null && pickN != null) cellEl(pickL, pickN).classList.add("pkx");
+}
+$("kL").addEventListener("click", e => { const k = e.target.closest(".key"); if(!k || G.lock) return; pickL = +k.dataset.l; Audio.click(); pickUI(); });
+$("kN").addEventListener("click", e => { const k = e.target.closest(".key"); if(!k || G.lock) return; pickN = +k.dataset.n; Audio.click(); pickUI(); });
+$("okB").onclick = () => { if(G.lock || pickL == null || pickN == null) return; answer([pickL, pickN]); };
+
+/* ---------- раунд ---------- */
+const isPick = ty => ty === "name" || ty === "names" || ty === "routeN";
+function round(){
+ const T = G.task = genTask(LEVELS[G.L].ty); G.errT = 0; G.lock = false; pickL = pickN = null;
+ buildMap(); hl(null); fb("");
+ T.isl.forEach(p => { cellEl(...p).classList.add("isl"); put(p, ICON.isl); });
+ let a = "", chips = "";
+ if(T.ty === "find") a = 'Скарб заховано на <span class="co">'+Grid.name(...T.t)+'</span><small>Натисни на цю клітинку, щоб розкопати скриню.</small>';
+ if(T.ty === "series"){ a = seriesAsk(); }
+ if(T.ty === "marks"){ a = 'Постав прапорці 🚩 на клітинки:<small>Натискай на клітинки по одній.</small>'; chips = T.list.map((p, i) => '<span class="chip" data-i="'+i+'">'+Grid.name(...p)+'</span>').join(""); }
+ if(T.ty === "route"){ put(T.R.s, ICON.ship); a = 'Кораблик стоїть на <span class="co">'+Grid.name(...T.R.s)+'</span>. Пропливи: '+routeText(T.R)+'.<small>Натисни на клітинку, де він зупиниться, — там скарб!</small>'; }
+ if(T.ty === "routeN"){ put(T.R.s, ICON.ship); a = 'Кораблик пливе з <span class="co">'+Grid.name(...T.R.s)+'</span>: '+routeText(T.R)+'.<small>Де він опиниться? Обери літеру й цифру.</small>'; }
+ if(T.ty === "name" || T.ty === "names"){ T.objs.forEach(([k, p]) => put(p, ICON[k])); a = 'Де '+(T.ty === "name" ? "лежить" : "стоїть")+' '+OBJ[T.obj][0]+'? <span class="emo">'+(T.obj === "chest" ? "🧰" : T.obj === "light" ? "🗼" : T.obj === "anchor" ? "⚓" : "🦜")+'</span><small>Обери літеру стовпця й цифру рядка.</small>'; }
+ $("ask").innerHTML = a; $("chips").innerHTML = chips; $("chips").hidden = !chips;
+ $("pick").hidden = !isPick(T.ty); if(isPick(T.ty)) pickUI();
+ progress();
+}
+function seriesAsk(){ const T = G.task; return 'Скарб '+(T.i+1)+' з 3 заховано на <span class="co">'+Grid.name(...T.list[T.i])+'</span><small>Знайди всі три скрині по черзі.</small>'; }
+$("map").addEventListener("click", e => {
+ const b = e.target.closest(".cell"); if(!b || !G || G.lock) return;
+ const T = G.task, p = [+b.dataset.c, +b.dataset.r];
+ if(isPick(T.ty)){ pickL = p[0]; pickN = p[1]; Audio.click(); pickUI(); fb("Можна вибрати й так — натисни «Перевірити»."); return; }
+ answer(p);
+});
+function answer(p){
+ const T = G.task;
+ if(T.ty === "marks"){
+  const i = T.list.findIndex((q, j) => !T.done.has(j) && Grid.same(q, p));
+  if(i >= 0){ T.done.add(i); put(p, ICON.flag); cellEl(...p).classList.add("good"); $("chips").querySelector('[data-i="'+i+'"]').classList.add("done"); Audio.coins(); fb("Так! Прапорець на <b>"+Grid.name(...p)+"</b> 🚩", "good");
+   if(T.done.size === 3) return good(cellEl(...p), true); return; }
+  if(T.list.some((q, j) => T.done.has(j) && Grid.same(q, p))){ fb("Тут уже стоїть прапорець 🚩"); return; }
+  // найближча ще не поставлена ціль — для пояснення
+  const rest = T.list.filter((q, j) => !T.done.has(j)), near = rest.sort((a, b) => (Math.abs(a[0]-p[0]) + Math.abs(a[1]-p[1])) - (Math.abs(b[0]-p[0]) + Math.abs(b[1]-p[1])))[0];
+  return bad(p, near);
+ }
+ const t = T.ty === "series" ? T.list[T.i] : T.t;
+ if(Grid.same(p, t)){
+  if(T.ty === "series"){ const el = put(t, ICON.chest); el.classList.add("good"); requestAnimationFrame(() => el.querySelector(".ob").classList.add("open")); sparks(el); Audio.coins(); ST.found++;
+   if(T.i < 2){ T.i++; G.errT = 0; hl(null); fb("Скриня №"+T.i+" знайдена! Шукай далі 🧭", "good"); $("ask").innerHTML = seriesAsk(); progress(); return; }
+   ST.found--; }
+  let el = cellEl(...t);
+  if(T.ty === "find" || T.ty === "route" || T.ty === "series"){ el = put(t, ICON.chest); requestAnimationFrame(() => el.querySelector(".ob").classList.add("open")); }
+  return good(el);
+ }
+ bad(p, t);
+}
+function good(el, noChest){
+ G.lock = true; el.classList.add("good"); hl(null); sparks(el); Audio.coins(); ST.found++;
+ G.combo++; G.res[G.k] = G.errT ? 0 : 1; save(); progress();
+ const T = G.task, nm = T.ty === "marks" ? "" : " <b>"+Grid.name(...(T.ty === "series" ? T.list[T.i] : T.t))+"</b>";
+ fb((G.combo >= 3 ? "🔥 Комбо ×"+G.combo+"! " : "")+(isPick(T.ty) ? "Правильно:" : "Скарб знайдено:")+nm+" 🎉", "good");
+ setTimeout(() => { G.k++; if(G.k >= LEVELS[G.L].r) finish(); else round(); }, 1500);
+}
+function bad(p, t){
+ G.err++; G.errT++; G.combo = 0; progress();
+ const el = cellEl(...p);
+ if(isPick(G.task.ty)){
+  missFx(el);
+  let s = "Ти вибрав <b>"+Grid.name(...p)+"</b> (стовпець "+LET[p[0]]+", рядок "+(p[1]+1)+").";
+  if(p[0] === t[1] && p[1] === t[0] && p[0] !== p[1]) s += " Схоже, ти переплутав стовпець і рядок: спершу літера зверху, потім цифра збоку.";
+  else if(p[0] !== t[0] && p[1] !== t[1]) s += " Не той стовпець і не той рядок. Подивись на літеру над "+(G.task.ty === "routeN" ? "кінцем маршруту" : OBJ[G.task.obj][1])+" і цифру збоку.";
+  else if(p[0] !== t[0]) s += " Рядок правильний, а стовпець ні. Подивись, яка літера стоїть зверху над потрібною клітинкою.";
+  else s += " Стовпець правильний, а рядок ні. Подивись, яка цифра стоїть збоку.";
+  if(G.task.ty === "routeN" && G.errT >= 2) drawRoute();
+  fb(s, "bad");
+ } else {
+  missFx(el); fb(Grid.explain(p, t), "bad");
+  if(G.task.ty === "route" && G.errT >= 2) drawRoute();
+ }
+ if(G.errT >= 2){ hl(t); fb($("fb").innerHTML + " <br>Я підсвітив потрібний стовпець і рядок 💡", "bad"); }
+}
+function drawRoute(){
+ const R = G.task.R; let [c, r] = R.s;
+ R.moves.forEach(([d, n]) => { for(let k=0;k<n;k++){ c += DIRS[d][0]; r += DIRS[d][1]; const e = cellEl(c, r); if(!e.querySelector(".arrow")){ const a = document.createElement("span"); a.className = "arrow emo"; a.textContent = DIRS[d][3]; e.appendChild(a); } } });
+}
+
+/* ---------- екрани ---------- */
+const ov = $("ov");
+function start(L){ ov.hidden = true; G = {L, k:0, err:0, errT:0, combo:0, res:[]}; buildKeys(); $("lvN").textContent = "🗺️ " + (L+1) + ". " + LEVELS[L].n; round(); }
+function finish(){
+ const lv = LEVELS[G.L], st = G.err === 0 ? 3 : G.err <= 3 ? 2 : 1;
+ if(st > (ST.stars[G.L] || 0)) ST.stars[G.L] = st;
+ const all = LEVELS.every((_, i) => ST.stars[i]), firstAward = all && !ST.award; if(all) ST.award = true; save(); Audio.win();
+ if(firstAward || (all && G.L === LEVELS.length - 1)) return award(st);
+ let s3 = ""; for(let k=0;k<3;k++) s3 += k < st ? "★" : "☆";
+ const nx = G.L < LEVELS.length - 1 ? '<button class="btn" id="nx" type="button">Далі → '+esc(LEVELS[G.L+1].n)+'</button>' : '';
+ ov.innerHTML = '<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+(st === 3 ? "Ти чудовий мореплавець! 🧭" : st === 2 ? "Молодець! ⚓" : "Скарби знайдено! 🏝️")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><p>'+esc(lv.n)+': помилок — '+G.err+'.</p><p>Завдання щоразу нові, тож можна грати знову й знову.</p><div class="row">'+nx+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Меню</button></div></div>';
+ ov.hidden = false;
+ if($("nx")) $("nx").onclick = () => start(G.L + 1);
+ $("rp").onclick = () => start(G.L); $("mn").onclick = menu; ($("nx") || $("rp")).focus({preventScroll:true});
+}
+function award(st){
+ const tot = LEVELS.reduce((s, _, i) => s + (ST.stars[i] || 0), 0);
+ ov.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ah"><div class="medal emo" aria-hidden="true">🏅</div><h1 id="ah">Головний картограф!</h1>'+
+  '<div class="cert"><p>Ти пройшов усі 8 рівнів «Скарбів на мапі»: знаходиш клітинки за координатами, сам визначаєш координати й прокладаєш маршрути.</p><p style="font-size:1.6rem;color:#E09100">★ '+tot+' / 24</p><p>Знайдено скарбів: '+ST.found+' 🧰</p></div>'+
+  '<p class="note">Спробуй зібрати 3 зірки на кожному рівні — завдання щоразу нові!</p><div class="row"><button class="btn" id="mn" type="button">☰ До рівнів</button></div></div>';
+ ov.hidden = false; $("mn").onclick = menu; $("mn").focus({preventScroll:true});
+ for(let i=0;i<4;i++) setTimeout(() => sparks($("mn")), i*250);
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function menu(){
+ G = G ? Object.assign(G, {lock:true}) : null;
+ const tot = LEVELS.reduce((s, _, i) => s + (ST.stars[i] || 0), 0);
+ let nx = LEVELS.findIndex((_, i) => !ST.stars[i]); if(nx < 0) nx = 0;
+ const mst = m => LEVELS.reduce((s, l, i) => s + (l.m === m ? (ST.stars[i] || 0) : 0), 0) + " / " + LEVELS.filter(l => l.m === m).length*3;
+ const col = m => LEVELS.map((l, i) => l.m !== m ? "" : (() => { const b = ST.stars[i] || 0; let st = ""; for(let k=0;k<3;k++) st += k < b ? "★" : "☆";
+  return '<button class="lv'+(b ? " done" : "")+(i === nx && !b ? " cur" : "")+'" type="button" data-l="'+i+'">'+(i === nx && !b ? '<span class="here">Ти тут! 👇</span>' : '')+'<span class="n">'+(i+1)+'</span><span class="t">'+esc(l.n)+'<small>'+esc(l.d)+'</small></span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>'; })()).join("");
+ ov.innerHTML = '<div class="panel" role="dialog" aria-labelledby="mh"><h1 id="mh"><span class="emo">🗺️</span> Скарби на мапі</h1><p>Обери режим і рівень. ★ '+tot+' / 24'+(ST.award ? ' · 🏅 Головний картограф' : '')+'</p><div class="modes">'+
+  MODES.map((m, i) => '<div class="mode m'+i+'"><span class="mst">★ '+mst(i)+'</span><h2><span class="emo">'+m[0]+'</span> '+m[1]+'</h2><p style="font-size:.95rem;margin:0 0 4px">'+m[2]+'</p>'+col(i)+'</div>').join("")+
+  '</div><div class="row"><button class="btn" id="go" type="button">▶ Грати: рівень '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden = false;
+ ov.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { Audio.click(); start(+b.dataset.l); });
+ $("go").onclick = () => start(nx); $("ab").onclick = intro; $("go").focus({preventScroll:true});
+}
+function intro(){
+ ov.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">🗺️ Скарби на мапі</h1><p>Тренажер з координат на піратській карті</p><div class="info">'+
+  '<div class="ib"><h2>🧭 Що таке координата?</h2><p>Кожна клітинка карти має свою адресу: <b>літеру</b> стовпця зверху й <b>цифру</b> рядка збоку. Наприклад, <b>В4</b> — це стовпець В і рядок 4. Так само записують клітинки в таблицях і в грі «Морський бій».</p></div>'+
+  '<div class="ib"><h2>🎯 Два режими</h2><ul><li><b>Знайди скарб</b>: натискай на клітинку за координатою, розставляй прапорці, проходь маршрути кораблика</li><li><b>Познач координати</b>: сам визначай, де стоять маяк, якір, папуга чи скриня</li></ul></div>'+
+  '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">6–9 років</span><span class="age">1–3 клас</span></p><p style="margin-top:8px">8 рівнів, завдання щоразу нові. Пройди всі — і отримаєш звання «Головний картограф» 🏅</p></div>'+
+  '</div><div class="row"><button class="btn" id="toL" type="button">Далі — до рівнів →</button></div></div>';
+ ov.hidden = false; $("toL").onclick = menu; $("toL").focus({preventScroll:true});
+}
+function sndUI(){ $("sndB").textContent = ST.snd ? "🔊" : "🔇"; $("sndB").setAttribute("aria-label", ST.snd ? "Вимкнути звук" : "Увімкнути звук"); }
+$("sndB").onclick = () => { ST.snd = !ST.snd; save(); sndUI(); Audio.click(); };
+$("menuB").onclick = () => { Audio.click(); menu(); };
+sndUI(); buildMap();
+
+/* тестовий інтерфейс */
+window.MAPG = { start, Grid, genTask, LEVELS, get G(){ return G; }, answer:p => answer(p), ST };
+intro();
+})();
+</script>
+</body>
+</html>
