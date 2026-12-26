@@ -697,6 +697,8 @@ function cards(){
   if(cur==="Практичні завдання")return pracPanel();
   if(cur==="SMART INFORMATYKA")return smartPanel();
   var list=APPS.filter(function(a){return cur==="Усі"||a.cat===cur});
+  /* на головній (розділ «Усі») спершу показуємо нові ігри: найсвіжіші — першими */
+  if(cur==="Усі"){var nw=list.filter(isNew).sort(function(x,y){return x.added<y.added?1:x.added>y.added?-1:0});list=nw.concat(list.filter(function(x){return !isNew(x)}))}
   if(!list.length){grid.innerHTML='<div class="empty">Тут скоро з’являться нові ігри!</div>';return;}
   grid.innerHTML=list.map(function(a){
     var g=GAMES[a.title], link=g?'<button class="go" type="button" data-g="'+esc(a.title)+'">'+(a.cat==="Олімпіада"?"🔒 Вхід":"Грати")+'</button>':a.cat==="Практичні завдання"?'<button class="go" type="button" data-pr="1">🔒 Відкрити</button>':a.cat==="SMART INFORMATYKA"?'<button class="go" type="button" data-sm="1">🔒 Відкрити</button>':safeUrl(a.url)
