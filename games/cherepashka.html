@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="пан Віталій">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Черепашка-художник</title>
+<meta name="claude:search" content="Навчальний тренажер з програмування для молодших школярів: учень складає програму з блоків «Вперед», «Поворот» і «Повтори», а черепашка малює фігуру на клітчастому полі. Схоже на черепашачу графіку Logo. Три рівні по 15 завдань: квадрати, сходинки, будиночок, многокутники й зірки, з підказками та зірками за найкоротшу програму.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{--ink:#3B3355;--ink2:#6E6790;--paper:#FFFBF2;--line:#F1E5CD;--lineD:#E6D4B0;
+ --mint:#3CCF9E;--mintD:#21A97B;--honey:#FFC83D;--honeyD:#E2A20C;--sky:#5BBEF5;--skyD:#2C96D6;--coral:#FF7F66;--coralD:#E2583F;--lav:#B18CF5;--lavD:#8A63DA;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+body{background:var(--paper) radial-gradient(circle,#F3E6CB 1.2px,transparent 1.3px) 0 0/22px 22px}
+button,select{font:inherit;color:var(--ink)}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+[hidden]{display:none!important}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#app{height:100%;display:flex;flex-direction:column}
+/* ---------- верхня панель ---------- */
+#hud{display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(180deg,#46D8A8,#31C292);box-shadow:0 5px 0 var(--mintD);flex-wrap:wrap;z-index:5;margin-bottom:5px}
+.lvname{font-weight:900;font-size:1.15rem;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);display:flex;align-items:center;gap:8px}
+.lvname .mascot{width:46px;height:46px}
+.sp{flex:1}
+/* ---------- «пухкі» 3D-кнопки ---------- */
+.btn,.tab,.lvb,.ctlb{--bg:var(--honey);--sh:var(--honeyD)}
+.btn{min-height:50px;padding:10px 20px;border-radius:18px;border:2px solid var(--sh);background:var(--bg);color:var(--ink);font-weight:900;font-size:1.08rem;box-shadow:0 5px 0 var(--sh);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s,box-shadow .08s,filter .15s}
+.btn:hover{filter:brightness(1.04)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:0 5px 0 var(--sh)}
+.btn.w{--bg:#fff;--sh:var(--lineD)}
+.btn.g{--bg:var(--mint);--sh:var(--mintD);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.btn.sm{min-height:44px;padding:6px 14px;font-size:1rem;box-shadow:0 4px 0 var(--sh)}
+.btn.sm:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sh)}
+#hud .btn.w{--sh:#1E9A70;border-color:#fff}
+/* ---------- ігровий екран ---------- */
+#main{flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(250px,1fr) minmax(320px,1.35fr);grid-template-rows:auto 1fr;grid-template-areas:"task task task" "pal prog cv";gap:14px;padding:12px 14px 16px}
+.task{grid-area:task;background:#fff;border:2px solid var(--line);border-radius:24px;padding:8px 18px;font-weight:900;font-size:clamp(1.02rem,2.1vw,1.32rem);box-shadow:0 5px 0 var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.task small{font-weight:700;color:var(--ink2);font-size:.76em;line-height:1.35}
+.card{background:#fff;border:2px solid var(--line);border-radius:26px;box-shadow:0 6px 0 var(--line);min-height:0;display:flex;flex-direction:column}
+.card h2{margin:0;padding:10px 14px 4px;font-size:1.08rem;font-weight:900;display:flex;align-items:center;gap:6px}
+#pal{grid-area:pal;padding-bottom:10px;overflow:auto;background:linear-gradient(180deg,#FFFFFF,#FFF8EA)}
+#pal .pi{margin:8px 12px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+#pal .pi .blk{cursor:pointer;transition:transform .12s}
+#pal .pi .blk:hover{transform:translateX(3px) rotate(-1deg)}
+#pal .pi .blk:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bs)}
+#pal p{margin:10px 14px 0;font-size:.86rem;font-weight:700;color:var(--ink2);line-height:1.35}
+#progC{grid-area:prog}
+#prog{flex:1;overflow:auto;padding:6px 12px 14px;min-height:120px}
+.cnt{margin-left:auto;font-size:.9rem;font-weight:900;background:#FFF4D6;border:2px solid #F3DC9A;border-radius:999px;padding:3px 12px}
+#cvC{grid-area:cv;position:relative;overflow:hidden;background:linear-gradient(180deg,#FFFFFF,#FFFBF0)}
+#cvWrap{flex:1;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#ctl{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px 14px;justify-content:center;border-top:2px dashed var(--line)}
+#ctl .btn{padding:8px 15px;font-size:1rem}
+#runB{--bg:var(--mint);--sh:var(--mintD);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);min-width:150px}
+#hintB{--bg:#FFF1C2;--sh:var(--honeyD)}
+#showB{--bg:#E3F3FF;--sh:#8CC6EA}
+.shake{animation:sh .45s}
+@keyframes sh{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+/* ---------- блоки ---------- */
+.blk{--bg:#fff;--bs:var(--lineD);position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:2px solid var(--bs);border-radius:18px;padding:5px 7px 5px 5px;margin:7px 0;font-weight:900;font-size:1.02rem;box-shadow:0 4px 0 var(--bs);background:var(--bg);min-height:52px;user-select:none;-webkit-user-select:none}
+.blk.F{--bg:#D9F1FF;--bs:#8FCDF2}.blk.R{--bg:#FFE3DB;--bs:#F5A590}.blk.L{--bg:#EEE5FF;--bs:#C3A9F3}
+.blk.C{--bs:#E7B6D2;background:linear-gradient(90deg,#FFE3EC,#FFF3C4,#DDF8E6,#DCEFFF)}
+.blk.P{--bg:#FFF1C2;--bs:#EBC35A}
+.blk select.colSel{min-width:132px}
+.blk .gr{touch-action:none;cursor:grab;font-size:1.3rem;padding:6px 4px;color:var(--ink2);line-height:1}
+.blk .lb{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.blk .ic{font-size:1.25rem}.blk.R .ic,.blk.L .ic{font-family:inherit;font-weight:900;font-size:1.55rem;line-height:1;width:24px;text-align:center}.blk.R .ic{color:var(--coralD)}.blk.L .ic{color:var(--lavD)}
+.num{display:inline-flex;align-items:center;gap:2px;background:#fff;border:2px solid var(--bs);border-radius:14px;padding:1px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.05)}
+.num button{width:34px;height:34px;border:0;background:none;font-weight:900;font-size:1.25rem;border-radius:10px}
+.num button:active{background:#F3ECDD;transform:translateY(1px)}
+.num b{min-width:24px;text-align:center;font-size:1.1rem}
+.blk select{border:2px solid var(--bs);border-radius:12px;background:#fff;font-weight:900;font-size:1rem;min-height:38px;padding:0 6px}
+.del{margin-left:auto;width:36px;height:36px;border-radius:12px;border:2px solid var(--bs);background:#fff;font-weight:900;font-size:1rem;flex:none;box-shadow:0 3px 0 var(--bs)}
+.del:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bs)}
+.rep{border:2px solid #EBC35A;border-radius:20px;margin:7px 0;background:#FFF1C2;box-shadow:0 4px 0 #EBC35A}
+.rep>.blk{margin:0;border:0;box-shadow:none;background:transparent;border-bottom:2px solid #EBC35A;border-radius:18px 18px 0 0}
+.rep .body{margin-left:22px;border-left:6px solid var(--honey);padding:2px 8px 4px;min-height:54px;background:#FFFBEA;border-radius:0 0 18px 0}
+.rep .body:empty::before,.drop-empty::before{content:"Перетягни або натисни команду, щоб покласти її сюди";display:block;font-size:.85rem;font-weight:800;color:#B08A12;padding:12px 4px}
+.rep.act{outline:4px solid var(--sky);outline-offset:2px}
+#prog.act>.hint0{outline:4px solid var(--sky)}
+.hint0{border:3px dashed #EAD9B6;border-radius:18px;padding:14px;font-weight:800;color:var(--ink2);text-align:center;margin:6px 0;background:#FFFCF4}
+.blk.run,.rep.run>.blk{background:#C9F7DE!important}
+.rep.run{box-shadow:0 0 0 4px var(--mint)}
+.blk.run{box-shadow:0 0 0 4px var(--mint),0 4px 0 var(--bs)}
+.ph{height:10px;border-radius:6px;background:var(--sky);margin:3px 0}
+#ghost{position:fixed;z-index:2000;pointer-events:none;opacity:.95;transform:rotate(-3deg) scale(1.03);box-shadow:0 12px 20px rgba(59,51,85,.25)}
+#ghost .del,#ghost .num button{visibility:hidden}
+.dragging{opacity:.35}
+/* ---------- маскот ---------- */
+.mascot{display:inline-block;flex:none;overflow:visible}
+.mascot .wob{transform-origin:50% 80%;animation:wob 3.2s ease-in-out infinite}
+.mascot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.mascot .head{transform-box:fill-box;transform-origin:20% 60%;animation:nod 3.2s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes nod{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+/* ---------- оверлеї ---------- */
+#tip{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;max-width:min(92%,640px);background:#fff;border:2px solid var(--lineD);border-radius:20px;padding:12px 18px;font-weight:800;font-size:1.08rem;text-align:center;box-shadow:0 5px 0 var(--lineD);pointer-events:none;animation:pop .25s ease-out}
+#tip.bad{background:#FFE8E2;border-color:#F5A590;box-shadow:0 5px 0 #F5A590}#tip.good{background:#E2F9EE;border-color:#8EDDBD;box-shadow:0 5px 0 #8EDDBD}
+@keyframes pop{0%{transform:translateX(-50%) scale(.85);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.ov{position:fixed;inset:0;z-index:1000;display:flex;padding:16px;background:rgba(59,51,85,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:auto}
+.panel{background:var(--paper);border:3px solid var(--line);border-radius:34px;box-shadow:0 10px 0 var(--lineD),0 20px 40px rgba(59,51,85,.18);padding:22px 24px;max-width:940px;width:100%;text-align:center;margin:auto;animation:rise .3s ease-out}
+@keyframes rise{0%{transform:translateY(14px) scale(.98);opacity:0}100%{transform:none;opacity:1}}
+.panel h1{margin:0 0 4px;font-size:clamp(1.8rem,5vw,2.6rem);font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px}
+.panel h1 .mascot{width:72px;height:72px}
+.panel p{margin:6px 0;font-size:1.1rem;font-weight:700;line-height:1.4}
+/* вкладки складності */
+.tabs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
+.tab{min-height:58px;padding:8px 18px;border-radius:20px;border:2px solid var(--lineD);background:#fff;font-weight:900;font-size:1.1rem;box-shadow:0 5px 0 var(--lineD);transition:transform .08s,box-shadow .08s;display:flex;align-items:center;gap:8px;text-align:left}
+.tab .emo{font-size:1.7rem}
+.tab small{display:block;font-size:.78rem;font-weight:800;opacity:.85}
+.tab:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lineD)}
+.tab[aria-selected="true"]{background:var(--tc);border-color:var(--tcD);box-shadow:0 5px 0 var(--tcD);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.t0{--tc:var(--mint);--tcD:var(--mintD);--tl:#DDF8EC}.t1{--tc:#FFB020;--tcD:#D98A00;--tl:#FFF1CC}.t2{--tc:var(--lav);--tcD:var(--lavD);--tl:#EFE6FF}
+/* картки рівнів */
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:16px 0 14px}
+.lvb{position:relative;border-radius:24px;border:2px solid var(--lineD);background:#fff;font-weight:800;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 5px 0 var(--lineD);font-size:.92rem;transition:transform .12s,box-shadow .08s;line-height:1.15}
+.lvb:hover{transform:translateY(-3px) rotate(var(--rot,0deg))}
+.lvb:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lineD)}
+.lvb svg{width:72px;height:72px;overflow:visible}
+.lvb svg path{fill:none;stroke:var(--tcD);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.lvb svg circle{fill:var(--honey);stroke:var(--ink);stroke-width:2.5}
+.lvb:hover svg path,.lvb:focus-visible svg path{animation:drawp 1.3s ease-in-out}
+@keyframes drawp{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+.lvb .st{font-size:1rem;letter-spacing:2px;color:#E8DCC2}
+.lvb.done{background:var(--tl);border:3px solid #fff;box-shadow:0 0 0 2px var(--tc),0 6px 0 var(--tcD);transform:rotate(var(--rot,0deg))}
+.lvb.done .st{color:#F5A800;text-shadow:0 1px 0 #B97C00,0 0 6px rgba(255,200,61,.7)}
+.lvb.done::after{content:"";position:absolute;right:-2px;top:-2px;width:22px;height:22px;border-radius:0 22px 0 14px;background:linear-gradient(225deg,#fff 45%,rgba(0,0,0,.08) 46%,var(--tl) 60%)}
+.lvb.cur{animation:pulse 1.8s ease-in-out infinite;border-color:var(--tc)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(60,207,158,.0),0 5px 0 var(--tcD)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--tc) 35%,transparent),0 5px 0 var(--tcD)}}
+.badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%) rotate(-4deg);background:var(--coral);color:#fff;font-weight:900;font-size:.78rem;padding:3px 10px;border-radius:999px;box-shadow:0 3px 0 var(--coralD);white-space:nowrap;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateX(-50%) rotate(-4deg) translateY(0)}50%{transform:translateX(-50%) rotate(-4deg) translateY(-3px)}}
+.info{text-align:left;display:grid;gap:12px;margin:14px 0}
+.ib{background:#fff;border:2px solid var(--line);border-radius:22px;padding:12px 16px;box-shadow:0 4px 0 var(--line)}
+.ib:nth-child(1){background:#E8FAF2}.ib:nth-child(2){background:#E6F4FF}.ib:nth-child(3){background:#FFF4DA}.ib:nth-child(4){background:#F3ECFF}
+.ib h2{margin:0 0 6px;font-size:1.15rem;font-weight:900}.ib p{margin:0;font-size:1.05rem}
+.ib ul{margin:0;padding-left:22px;font-size:1.05rem;font-weight:700;line-height:1.45}
+.age{display:inline-block;background:var(--honey);border:2px solid var(--honeyD);box-shadow:0 3px 0 var(--honeyD);border-radius:999px;padding:4px 14px;font-weight:900;margin:2px 4px 2px 0}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.big3{font-size:3.4rem;letter-spacing:8px;margin:4px 0;line-height:1.1}
+.big3 span{display:inline-block;color:#E8DCC2;animation:starpop .5s cubic-bezier(.3,1.8,.5,1) both}
+.big3 span.on{color:#FFB800;text-shadow:0 3px 0 #C98A00,0 0 14px rgba(255,200,61,.75)}
+.big3 span:nth-child(2){animation-delay:.18s}.big3 span:nth-child(3){animation-delay:.36s}
+@keyframes starpop{0%{transform:scale(0) rotate(-40deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.fact{background:#E8FAF2;border:2px solid #A8E8CD;border-radius:20px;padding:10px 14px;font-size:1.05rem!important;box-shadow:0 4px 0 #A8E8CD}
+.note{font-size:1rem!important;color:var(--ink2)}
+/* конфеті */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:1500;overflow:hidden}
+.confetti i{position:absolute;top:-8vh;left:var(--x);font-style:normal;font-size:var(--s);color:var(--c);animation:fall var(--d) cubic-bezier(.25,.6,.45,1) var(--dl) forwards;will-change:transform}
+.confetti i.r{width:10px;height:16px;background:var(--c);border-radius:3px}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),118vh) rotate(var(--rt))}}
+@media (max-width:1000px){
+ html,body{overflow:auto}#app{height:auto;min-height:100%}
+ #main{grid-template-columns:220px 1fr;grid-template-rows:auto minmax(360px,52vh) auto;grid-template-areas:"task task" "cv cv" "pal prog"}
+ #prog{max-height:none}
+}
+@media (max-width:760px){.lvls{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:560px){#main{grid-template-columns:1fr;grid-template-areas:"task" "cv" "pal" "prog"}#pal{display:grid;grid-template-columns:1fr 1fr;align-content:start}#pal h2,#pal p{grid-column:1/-1}.lvls{grid-template-columns:repeat(3,1fr)}.tab{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <button class="btn sm w" id="menuB" type="button">☰ Меню</button>
+  <span class="lvname" id="lvN"></span><span class="sp"></span>
+  <button class="btn sm w" id="spdB" type="button" aria-label="Швидкість">🐢 Повільно</button>
+  <button class="btn sm w" id="sndB" type="button" aria-label="Звук">🔊</button>
+ </div>
+ <div id="main">
+  <div class="task" id="task"></div>
+  <div class="card" id="pal"><h2><span class="emo">🧰</span> Команди</h2></div>
+  <div class="card" id="progC"><h2><span class="emo">📜</span> Програма <span class="cnt" id="cnt">Блоків: 0</span></h2><div id="prog"></div></div>
+  <div class="card" id="cvC"><div id="cvWrap"><canvas id="cv" aria-label="Поле з черепашкою"></canvas></div>
+   <div id="ctl">
+    <button class="btn g" id="runB" type="button">▶ Запустити</button>
+    <button class="btn w" id="stepB" type="button">⏭ Крок</button>
+    <button class="btn w" id="clrB" type="button">🧹 Очистити</button>
+    <button class="btn w" id="hintB" type="button">💡 Підказка</button>
+    <button class="btn w" id="showB" type="button">👁 Показати шлях</button>
+   </div>
+  </div>
+ </div>
+ <div id="tip" hidden></div>
+ <div class="ov" id="ov"></div>
+</div>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G = 10;                         // поле 10×10 клітинок
+const MAXB = 40;                      // найбільше блоків у програмі
+
+/* =========================================================
+   Рівні. Кожне завдання задане еталонною програмою:
+   F3 — вперед 3, R90 / L90 — поворот, 4( … ) — повтори 4 рази.
+   Зразок фігури малюється саме цією програмою.
+   ========================================================= */
+const LV = [
+ {n:"Перші кроки", e:"🐣", a:"прямі кути · перші цикли", tasks:[
+  ["Лінія","F3"],["Куточок","F2 R90 F3"],["Гачок","F3 L90 F2"],["Літера Г","F4 R90 F2"],["Квадратик","4(F2 R90)"],
+  ["Квадрат","4(F3 R90)"],["Дві сходинки","F1 R90 F1 L90 F1 R90 F1"],["Прямокутник","2(F4 R90 F2 R90)"],["Ворота","F3 R90 F3 R90 F3"],["Сходинки","3(F1 R90 F1 L90)"],
+  ["Великий квадрат","4(F4 R90)"],["Змійка","F2 R90 F1 R90 F2 L90 F1 L90 F2"],["Плюсик","4(F2 R90 R90 F2 L90)"],["Високі сходи","4(F1 R90 F1 L90)"],["Два квадрати","4(F2 R90) R90 F2 L90 4(F2 R90)"]]},
+ {n:"Магія циклів", e:"🔁", a:"цикли · цикл у циклі", tasks:[
+  ["Рамка","4(F3 R90)"],["Довгий прямокутник","2(F4 R90 F2 R90)"],["П’ять сходинок","5(F1 R90 F1 L90)"],["Зубці фортеці","3(F1 R90 F1 R90 F1 L90 F1 L90)"],["Вежа з двох","2(4(F2 R90) F2)"],
+  ["Вежа з трьох","3(4(F2 R90) F2)"],["Віконце","4(4(F2 R90) R90)"],["Велика змійка","2(F4 R90 F1 R90 F4 L90 F1 L90)"],["Широкі сходи","3(F2 R90 F2 L90)"],["Пірамідка","3(F1 R90 F1 L90) R90 3(F1 R90 F1 L90)"],
+  ["Великий плюс","4(F3 R90 R90 F3 L90)"],["Три будиночки","3(4(F2 R90) R90 F2 L90)"],["Спіраль","F1 R90 F1 R90 F2 R90 F2 R90 F3 R90 F3 R90 F4"],["Чотири кубики","4(4(F1 R90) R90 F1 L90)"],["Велике вікно","4(4(F3 R90) R90)"]]},
+ {n:"Зоряний майстер", e:"⭐", a:"різні кути · зірки", tasks:[
+  ["Трикутник","3(F3 R120)"],["Шестикутник","6(F2 R60)"],["Зірка","5(F4 R144)"],["П’ятикутник","5(F3 R72)"],["Восьмикутник","8(F2 R45)"],
+  ["Ромб","2(F3 R60 F3 R120)"],["Будиночок","4(F3 R90) F3 R30 F3 R120 F3"],["Вітрячок","4(3(F2 R120) R90)"],["Квітка з квадратів","8(4(F2 R90) R45)"],["Восьмипроменева зірка","8(F4 R135)"],
+  ["Квітка з трикутників","6(3(F2 R120) R60)"],["Дві соти","2(6(F2 R60) R120)"],["Сонечко","9(F4 R160)"],["Спіраль-шестикутник","6(F3 R60) 6(F2 R60)"],["Дванадцятипроменева зірка","12(F4 R150)"]]}
+];
+const FACTS = [
+ "Цикл «Повтори» допомагає не писати одні й ті самі команди багато разів: програма стає коротшою й зрозумілішою.",
+ "Цикл у циклі — це як пісня з приспівом, де в приспіві теж є повтори. Так програмісти малюють складні візерунки кількома блоками.",
+ "Щоб намалювати правильний многокутник, черепашка має разом повернутися на 360°: квадрат — 4 × 90°, трикутник — 3 × 120°, шестикутник — 6 × 60°."
+];
+
+/* ---------- розбір еталонної програми ---------- */
+let uid = 1;
+function parse(src){
+ const tk = src.replace(/\(/g," ( ").replace(/\)/g," ) ").trim().split(/\s+/);
+ let i = 0;
+ function list(){
+  const out = [];
+  while(i < tk.length && tk[i] !== ")"){
+   const t = tk[i++];
+   if(/^\d+$/.test(t)){ i++; const body = list(); i++; out.push({id:uid++, t:"P", n:+t, body}); }
+   else if(t[0] === "F") out.push({id:uid++, t:"F", n:+t.slice(1)});
+   else if(t[0] === "C") out.push({id:uid++, t:"C", c:t.slice(1)});
+   else out.push({id:uid++, t:t[0], a:+t.slice(1)});
+  }
+  return out;
+ }
+ return list();
+}
+const COLORS = [["blue","🔵","синій","#1C7ED6"],["red","🔴","червоний","#E03131"],["green","🟢","зелений","#2F9E44"],["orange","🟠","помаранчевий","#F76707"],["yellow","🟡","жовтий","#F2B705"],["purple","🟣","фіолетовий","#7048E8"],["pink","🩷","рожевий","#E64980"],["brown","🟤","коричневий","#8B5A2B"],["black","⚫","чорний","#212529"],["rainbow","🌈","веселка",null]];
+const COL = Object.fromEntries(COLORS.map(c => [c[0], c]));
+const RAINBOW = ["#E03131","#F76707","#F2B705","#2F9E44","#1C7ED6","#4263EB","#7048E8"];
+const countM = p => p.reduce((s,b) => s + (b.t === "C" ? 0 : 1) + (b.t === "P" ? countM(b.body) : 0), 0);
+const countB = p => p.reduce((s,b) => s + 1 + (b.t === "P" ? countB(b.body) : 0), 0);
+const hasLoop = p => p.some(b => b.t === "P");
+function angles(p, set){ set = set || new Set(); p.forEach(b => { if(b.t==="R"||b.t==="L") set.add(b.a); if(b.t==="P") angles(b.body,set); }); return set; }
+
+/* ---------- виконавець: програма → послідовність дій ---------- */
+function flatten(p, path, out){
+ out = out || [];
+ for(const b of p){
+  const pp = path.concat(b.id);
+  if(b.t === "P"){ for(let k=0;k<b.n;k++){ flatten(b.body, pp, out); if(out.length>4000) return out; } }
+  else if(b.t === "F") out.push({op:"F", n:b.n, path:pp});
+  else if(b.t === "C") out.push({op:"C", c:b.c, path:pp});
+  else out.push({op:"T", a:(b.t==="R"?1:-1)*b.a, path:pp});
+ }
+ return out;
+}
+const r2 = v => Math.round(v*100)/100;
+const pkey = (x1,y1,x2,y2) => { let a=r2(x1)+","+r2(y1), b=r2(x2)+","+r2(y2); if(a===b) return a; return a<b ? a+"|"+b : b+"|"+a; };
+function trace(ops, x, y, h){
+ // повертає шматочки довжиною 1 клітинку та сторони (прямі відрізки)
+ const pieces = [], pts = [[x,y]];
+ let sides = 0, lastTurn = true;
+ for(const o of ops){
+  if(o.op === "C") continue;
+  if(o.op === "T"){ h = (h + o.a + 360) % 360; if(o.a % 360) lastTurn = true; continue; }
+  if(lastTurn){ sides++; lastTurn = false; }
+  for(let k=0;k<o.n;k++){
+   const nx = x + Math.sin(h*Math.PI/180), ny = y + Math.cos(h*Math.PI/180);
+   pieces.push({k:pkey(x,y,nx,ny), x1:x, y1:y, x2:nx, y2:ny, h});
+   x = nx; y = ny; pts.push([x,y]);
+  }
+ }
+ return {pieces, pts, sides, x, y, h};
+}
+
+/* ---------- завдання ---------- */
+function P(L, s){
+ const [name, src] = LV[L].tasks[s];
+ const ref = parse(src), ops = flatten(ref, []);
+ const t0 = trace(ops, 0, 0, 0);
+ let mnx=0,mxx=0,mny=0,mxy=0; t0.pts.forEach(([x,y]) => { mnx=Math.min(mnx,x); mxx=Math.max(mxx,x); mny=Math.min(mny,y); mxy=Math.max(mxy,y); });
+ const sx = Math.round(G/2 - (mnx+mxx)/2), sy = Math.round(G/2 - (mny+mxy)/2);
+ const tr = trace(ops, sx, sy, 0);
+ const set = new Set(tr.pieces.map(p => p.k));
+ const ang = [...new Set([15,30,45,60,90,120, ...angles(ref)])].sort((a,b)=>a-b);
+ return {L, s, name, src, ref, ops, sx, sy, tr, set, opt:countB(ref), loop:hasLoop(ref), ang};
+}
+
+/* ---------- звук ---------- */
+let AC = null, snd = true; try{ snd = localStorage.getItem("fi_ch_snd") !== "0"; }catch(_){}
+function beep(f, d, type, vol, delay){
+ if(!snd) return;
+ try{
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  const t = AC.currentTime + (delay||0), o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(vol||.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+ }catch(_){}
+}
+const Sfx = {
+ click(){ beep(660,.07,"triangle",.08); },
+ step(){ beep(420+Math.random()*60,.06,"sine",.06); },
+ turn(){ beep(300,.07,"triangle",.05); },
+ win(){ [523,659,784,1047].forEach((f,i)=>beep(f,.22,"triangle",.12,i*.12)); },
+ err(){ beep(180,.25,"sawtooth",.07); beep(140,.3,"sawtooth",.06,.12); }
+};
+function sndUI(){ $("sndB").textContent = snd ? "🔊" : "🔇"; $("sndB").setAttribute("aria-label", snd ? "Вимкнути звук" : "Увімкнути звук"); }
+$("sndB").onclick = () => { snd = !snd; try{ localStorage.setItem("fi_ch_snd", snd?"1":"0"); }catch(_){} sndUI(); };
+sndUI();
+let fast = false; try{ fast = localStorage.getItem("fi_ch_spd") === "1"; }catch(_){}
+function spdUI(){ $("spdB").textContent = fast ? "🐇 Швидко" : "🐢 Повільно"; }
+$("spdB").onclick = () => { fast = !fast; try{ localStorage.setItem("fi_ch_spd", fast?"1":"0"); }catch(_){} spdUI(); };
+spdUI();
+
+/* ---------- збереження ---------- */
+let best = {}; try{ best = JSON.parse(localStorage.getItem("fi_ch") || "{}") || {}; }catch(_){ best = {}; }
+let saved = {}; try{ saved = JSON.parse(localStorage.getItem("fi_ch_prog") || "{}") || {}; }catch(_){ saved = {}; }
+function saveProg(){ if(!S) return; try{ saved[S.p.L+"-"+S.p.s] = S.prog; localStorage.setItem("fi_ch_prog", JSON.stringify(saved)); }catch(_){} }
+
+function tip(t, kind, ms){ const e = $("tip"); e.textContent = t; e.className = kind || ""; e.hidden = false; clearTimeout(tip.t); tip.t = setTimeout(()=>{ e.hidden = true; }, ms || 3600); }
+const plural = (n, f) => { const a = n%10, b = n%100; if(b>10&&b<20) return f[2]; if(a===1) return f[0]; if(a>1&&a<5) return f[1]; return f[2]; };
+
+/* =========================================================
+   Полотно
+   ========================================================= */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let VIEW = {cell:30, ox:0, oy:0, w:0, h:0};
+function resize(){
+ const r = $("cvWrap").getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+ cv.width = Math.max(10, Math.round(r.width*dpr)); cv.height = Math.max(10, Math.round(r.height*dpr));
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const cell = Math.floor(Math.min(r.width, r.height) / (G + 1));
+ VIEW = {cell, ox:(r.width - cell*G)/2, oy:(r.height + cell*G)/2, w:r.width, h:r.height};
+ draw();
+}
+const X = x => VIEW.ox + x*VIEW.cell, Y = y => VIEW.oy - y*VIEW.cell;
+function drawTurtle(x, y, h, c){
+ c = c || ctx; const s = VIEW.cell * .5;
+ c.save(); c.translate(X(x), Y(y)); c.rotate(h*Math.PI/180);
+ c.lineWidth = Math.max(2, s*.12); c.strokeStyle = "#3B3355";
+ c.fillStyle = "#7BD389";
+ [[-.62,-.45],[.62,-.45],[-.62,.5],[.62,.5]].forEach(([lx,ly]) => { c.beginPath(); c.ellipse(lx*s, ly*s, s*.26, s*.2, 0, 0, Math.PI*2); c.fill(); c.stroke(); });
+ c.beginPath(); c.arc(0, -s*1.02, s*.34, 0, Math.PI*2); c.fill(); c.stroke();
+ c.fillStyle = "#3B3355"; c.beginPath(); c.arc(-s*.13, -s*1.1, s*.06, 0, 7); c.arc(s*.13, -s*1.1, s*.06, 0, 7); c.fill();
+ c.fillStyle = "#3CCF9E"; c.beginPath(); c.ellipse(0, 0, s*.72, s*.84, 0, 0, Math.PI*2); c.fill(); c.stroke();
+ c.strokeStyle = "#B2F2BB"; c.lineWidth = Math.max(1.5, s*.07);
+ c.beginPath(); c.moveTo(0,-s*.55); c.lineTo(s*.32,-s*.2); c.lineTo(s*.32,s*.25); c.lineTo(0,s*.55); c.lineTo(-s*.32,s*.25); c.lineTo(-s*.32,-s*.2); c.closePath(); c.stroke();
+ c.restore();
+}
+let RUN = null;   // стан виконання для малювання
+let SHOW = null;  // анімація «показати шлях»
+function draw(){
+ const {cell, w, h} = VIEW; ctx.clearRect(0,0,w,h);
+ ctx.fillStyle = "#FFFDF6"; ctx.fillRect(X(0), Y(G), cell*G, cell*G);
+ ctx.strokeStyle = "#F0E3C8"; ctx.lineWidth = 1;
+ for(let i=0;i<=G;i++){ ctx.beginPath(); ctx.moveTo(X(i)+.5, Y(0)); ctx.lineTo(X(i)+.5, Y(G)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(X(0), Y(i)+.5); ctx.lineTo(X(G), Y(i)+.5); ctx.stroke(); }
+ ctx.save(); ctx.strokeStyle = "#E4D0A8"; ctx.lineWidth = 4; ctx.lineJoin = "round"; if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(X(0)-2, Y(G)-2, cell*G+4, cell*G+4, 12); ctx.stroke(); } else ctx.strokeRect(X(0), Y(G), cell*G, cell*G); ctx.restore();
+ if(!S) return;
+ // зразок
+ ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(150,128,96,.42)"; ctx.lineWidth = Math.max(5, cell*.22); ctx.setLineDash([cell*.28, cell*.22]);
+ S.p.tr.pieces.forEach(q => { ctx.beginPath(); ctx.moveTo(X(q.x1),Y(q.y1)); ctx.lineTo(X(q.x2),Y(q.y2)); ctx.stroke(); });
+ ctx.restore();
+ // старт
+ ctx.fillStyle = "#FFC83D"; ctx.strokeStyle = "#3B3355"; ctx.lineWidth = 2;
+ ctx.beginPath(); ctx.arc(X(S.p.sx), Y(S.p.sy), cell*.16, 0, 7); ctx.fill(); ctx.stroke();
+ // «показати шлях»
+ if(SHOW){
+  ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,127,102,.85)"; ctx.lineWidth = Math.max(4, cell*.14);
+  const pc = S.p.tr.pieces;
+  for(let i=0;i<Math.min(pc.length, Math.floor(SHOW.k));i++){ const q=pc[i]; ctx.beginPath(); ctx.moveTo(X(q.x1),Y(q.y1)); ctx.lineTo(X(q.x2),Y(q.y2)); ctx.stroke(); }
+  ctx.restore();
+ }
+ // лінія учня
+ const T = RUN || {lines:[], x:S.p.sx, y:S.p.sy, h:0, part:null};
+ ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(4, cell*.13);
+ T.lines.forEach(q => { ctx.strokeStyle = q.c || "#1C7ED6"; ctx.beginPath(); ctx.moveTo(X(q.x1),Y(q.y1)); ctx.lineTo(X(q.x2),Y(q.y2)); ctx.stroke();
+  if(q.bad){ ctx.save(); ctx.strokeStyle = "#E03131"; ctx.lineWidth = Math.max(2, cell*.05); ctx.setLineDash([cell*.12, cell*.1]); ctx.beginPath(); ctx.moveTo(X(q.x1),Y(q.y1)); ctx.lineTo(X(q.x2),Y(q.y2)); ctx.stroke();
+   const mx = X((q.x1+q.x2)/2), my = Y((q.y1+q.y2)/2), r = cell*.14; ctx.setLineDash([]); ctx.lineWidth = Math.max(2.5, cell*.06); ctx.beginPath(); ctx.moveTo(mx-r,my-r); ctx.lineTo(mx+r,my+r); ctx.moveTo(mx+r,my-r); ctx.lineTo(mx-r,my+r); ctx.stroke(); ctx.restore(); } });
+ if(T.part){ ctx.strokeStyle = penHex(RUN); ctx.beginPath(); ctx.moveTo(X(T.part[0]),Y(T.part[1])); ctx.lineTo(X(T.x),Y(T.y)); ctx.stroke(); }
+ ctx.restore();
+ drawTurtle(T.x, T.y, T.h);
+ ctx.save(); ctx.fillStyle = penHex(RUN); ctx.strokeStyle = "#3B3355"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(T.x), Y(T.y), cell*.12, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+new ResizeObserver(resize).observe($("cvWrap"));
+
+/* мініатюра фігури для меню */
+function thumb(p){
+ const c = document.createElement("canvas"), n = 116; c.width = c.height = n; const g = c.getContext("2d");
+ let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9; p.tr.pts.forEach(([x,y])=>{mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mny=Math.min(mny,y);mxy=Math.max(mxy,y);});
+ const sp = Math.max(mxx-mnx, mxy-mny, 1), k = (n-24)/sp, cx = (mnx+mxx)/2, cy = (mny+mxy)/2;
+ g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#2F9E44"; g.lineWidth = 6;
+ p.tr.pieces.forEach(q => { g.beginPath(); g.moveTo(n/2+(q.x1-cx)*k, n/2-(q.y1-cy)*k); g.lineTo(n/2+(q.x2-cx)*k, n/2-(q.y2-cy)*k); g.stroke(); });
+ return c.toDataURL();
+}
+
+/* =========================================================
+   Програма: модель і інтерфейс
+   ========================================================= */
+let S = null;   // {p, prog, target(id контейнера), hints, busy, stepI, ops}
+function findList(list, id){ // повертає масив-контейнер за id ('main' — головний)
+ if(id === "main") return S.prog;
+ for(const b of list){ if(b.t === "P"){ if(b.id === id) return b.body; const r = findList(b.body, id); if(r) return r; } }
+ return null;
+}
+function findBlock(list, id, parent){
+ for(let i=0;i<list.length;i++){ const b = list[i]; if(b.id === id) return {list, i, b}; if(b.t === "P"){ const r = findBlock(b.body, id); if(r) return r; } }
+ return null;
+}
+function contains(b, id){ return b.t === "P" && b.body.some(c => c.id === id || contains(c, id)); }
+function newBlock(t){
+ if(t === "F") return {id:uid++, t:"F", n:2};
+ if(t === "R" || t === "L") return {id:uid++, t, a:90};
+ if(t === "C") return {id:uid++, t:"C", c:"red"};
+ return {id:uid++, t:"P", n:4, body:[]};
+}
+const LABEL = {F:["⬆️","Вперед"], R:["↻","Поворот праворуч"], L:["↺","Поворот ліворуч"], P:["🔁","Повтори"], C:["🎨","Колір"]};
+function blockHtml(b, palette){
+ const ic = '<span class="ic emo" aria-hidden="true">'+LABEL[b.t][0]+'</span>';
+ const gr = palette ? '' : '<span class="gr" aria-hidden="true" title="Перетягнути">⠿</span>';
+ let ctrl = "";
+ if(b.t === "F") ctrl = palette ? '<b>N</b>' : '<span class="num"><button type="button" data-a="dec" aria-label="Менше">−</button><b>'+b.n+'</b><button type="button" data-a="inc" aria-label="Більше">+</button></span><span>'+plural(b.n,["клітинку","клітинки","клітинок"])+'</span>';
+ if(b.t === "R" || b.t === "L"){
+  if(palette) ctrl = '<b>∠</b>';
+  else ctrl = S.p.ang.length > 1 ? '<select data-a="ang" aria-label="Кут">'+S.p.ang.map(a=>'<option value="'+a+'"'+(a===b.a?" selected":"")+'>'+a+'°</option>').join("")+'</select>' : '<b>'+b.a+'°</b>';
+ }
+ if(b.t === "C") ctrl = palette ? '<b class="emo">🌈</b>' : '<select class="colSel" data-a="col" aria-label="Колір лінії">'+COLORS.map(c=>'<option value="'+c[0]+'"'+(c[0]===b.c?" selected":"")+'>'+c[1]+' '+c[2]+'</option>').join("")+'</select>';
+ if(b.t === "P") ctrl = palette ? '<b>N</b>' : '<span class="num"><button type="button" data-a="dec" aria-label="Менше">−</button><b>'+b.n+'</b><button type="button" data-a="inc" aria-label="Більше">+</button></span><span>'+plural(b.n,["раз","рази","разів"])+'</span>';
+ const lbl = b.t === "R" ? "Праворуч" : b.t === "L" ? "Ліворуч" : LABEL[b.t][1];
+ const del = palette ? '' : '<button class="del" type="button" data-a="del" aria-label="Видалити блок">✕</button>';
+ return '<div class="blk '+b.t+'" data-id="'+b.id+'">'+gr+'<span class="lb">'+ic+lbl+'</span>'+ctrl+del+'</div>';
+}
+function listHtml(list){
+ return list.map(b => b.t === "P"
+  ? '<div class="rep'+(S.target===b.id?" act":"")+'" data-rid="'+b.id+'">'+blockHtml(b)+'<div class="body" data-c="'+b.id+'">'+listHtml(b.body)+'</div></div>'
+  : blockHtml(b)).join("");
+}
+function render(){
+ const pr = $("prog");
+ pr.innerHTML = (S.prog.length ? '' : '<div class="hint0">Перетягни сюди команди або просто натискай на них ліворуч 👈</div>') + listHtml(S.prog);
+ pr.classList.toggle("act", S.target === "main");
+ const n = countM(S.prog), nc = countB(S.prog) - n;
+ $("cnt").textContent = "Блоків: " + n + (nc ? " (+🎨 " + nc + ")" : "") + " · найкраще: " + S.p.opt;
+ saveProg();
+}
+function palette(){
+ const pal = $("pal");
+ pal.innerHTML = '<h2><span class="emo">🧰</span> Команди</h2>' + ["F","R","L","P","C"].map(t => '<div class="pi" data-t="'+t+'">'+blockHtml({t,n:0,a:90},true)+'</div>').join("") +
+  '<p>Натисни на команду — вона додасться в кінець програми або в обраний цикл. Можна й перетягувати.</p>';
+}
+function stopRun(){ if(S){ S.busy = false; S.stepI = null; } RUN = null; markRun(null); setBusy(false); }
+function changed(){ stopRun(); render(); draw(); }
+function addBlock(t, list, idx){
+ if(countB(S.prog) >= MAXB){ tip("У програмі вже "+MAXB+" блоків — спробуй коротше, з циклом 🔁", "bad"); Sfx.err(); return; }
+ const b = newBlock(t); list = list || findList(S.prog, S.target) || S.prog;
+ if(idx == null) list.push(b); else list.splice(idx, 0, b);
+ if(b.t === "P") S.target = b.id;
+ Sfx.click(); changed();
+}
+$("prog").addEventListener("click", e => {
+ if(S.busy) return;
+ const ctl = e.target.closest("[data-a]"), blk = e.target.closest(".blk");
+ if(ctl && blk && ctl.dataset.a !== "ang" && ctl.dataset.a !== "col"){
+  const f = findBlock(S.prog, +blk.dataset.id); if(!f) return; const a = ctl.dataset.a;
+  if(a === "del"){ f.list.splice(f.i,1); if(f.b.t === "P" && (S.target === f.b.id || contains(f.b, S.target))) S.target = "main"; }
+  if(a === "inc"){ if(f.b.t === "F") f.b.n = Math.min(4, f.b.n+1); else f.b.n = Math.min(12, f.b.n+1); }
+  if(a === "dec"){ if(f.b.t === "F") f.b.n = Math.max(1, f.b.n-1); else f.b.n = Math.max(2, f.b.n-1); }
+  Sfx.click(); changed(); return;
+ }
+ if(e.target.closest("select, button")) return;   // не перемальовуємо, поки відкритий список кутів
+ const rep = e.target.closest(".rep"), t = rep ? +rep.dataset.rid : "main";
+ if(t === S.target) return;
+ S.target = t;
+ document.querySelectorAll("#prog .rep").forEach(r => r.classList.toggle("act", +r.dataset.rid === t));
+ $("prog").classList.toggle("act", t === "main");
+});
+$("prog").addEventListener("change", e => {
+ const a = e.target.dataset.a; if(a !== "ang" && a !== "col") return; const blk = e.target.closest(".blk"), f = findBlock(S.prog, +blk.dataset.id);
+ if(f){ if(a === "ang") f.b.a = +e.target.value; else f.b.c = e.target.value; Sfx.click(); changed(); }
+});
+
+/* ---------- перетягування (миша й палець) ---------- */
+let D = null;
+function dropTarget(x, y){
+ // шукаємо найглибший контейнер під пальцем
+ const els = document.elementsFromPoint(x, y);
+ let cont = null;
+ for(const el of els){ if(el.classList && el.classList.contains("body")){ cont = el; break; } if(el.id === "prog"){ cont = el; break; } }
+ if(!cont) return null;
+ const kids = [...cont.children].filter(c => c.classList.contains("blk") || c.classList.contains("rep"));
+ let idx = kids.length;
+ for(let i=0;i<kids.length;i++){ const r = kids[i].getBoundingClientRect(); if(y < r.top + r.height/2){ idx = i; break; } }
+ return {cont, cid: cont.id === "prog" ? "main" : +cont.dataset.c, idx, kids};
+}
+function showPh(t){
+ document.querySelectorAll(".ph").forEach(e => e.remove());
+ if(!t) return; const ph = document.createElement("div"); ph.className = "ph";
+ if(t.idx < t.kids.length) t.cont.insertBefore(ph, t.kids[t.idx]); else t.cont.appendChild(ph);
+}
+function startDrag(e, src, kind, payload){
+ if(S.busy) return;
+ D = {kind, payload, sx:e.clientX, sy:e.clientY, on:false, src, pid:e.pointerId};
+ try{ src.setPointerCapture(e.pointerId); }catch(_){}
+}
+function moveDrag(e){
+ if(!D || e.pointerId !== D.pid) return;
+ if(!D.on){
+  if(Math.hypot(e.clientX-D.sx, e.clientY-D.sy) < 8) return;
+  D.on = true; const g = (D.kind === "pal" ? D.src : D.src.closest(".rep") || D.src).cloneNode(true);
+  g.id = "ghost"; g.style.width = Math.min(320, D.src.getBoundingClientRect().width) + "px"; document.body.appendChild(g);
+  if(D.kind === "blk") (D.src.closest(".rep[data-rid='"+D.payload+"']") || D.src).classList.add("dragging");
+ }
+ const g = $("ghost"); g.style.left = (e.clientX - 20) + "px"; g.style.top = (e.clientY - 22) + "px";
+ const t = dropTarget(e.clientX, e.clientY);
+ if(t && D.kind === "blk" && t.cid !== "main"){ const f = findBlock(S.prog, D.payload); if(f && (f.b.id === t.cid || contains(f.b, t.cid))){ showPh(null); D.t = null; return; } }
+ D.t = t; showPh(t);
+}
+function endDrag(e){
+ if(!D || e.pointerId !== D.pid) return;
+ const d = D; D = null; showPh(null); const g = $("ghost"); if(g) g.remove();
+ document.querySelectorAll(".dragging").forEach(x => x.classList.remove("dragging"));
+ if(!d.on){ if(d.kind === "pal") addBlock(d.payload); return; }
+ if(d.kind === "pal"){ if(d.t) addBlock(d.payload, findList(S.prog, d.t.cid), d.t.idx); return; }
+ const f = findBlock(S.prog, d.payload); if(!f) return;
+ if(!d.t){ // кинули поза програмою — видаляємо
+  const pal = $("pal").getBoundingClientRect();
+  if(e.clientX >= pal.left && e.clientX <= pal.right && e.clientY >= pal.top && e.clientY <= pal.bottom){ f.list.splice(f.i,1); if(f.b.t==="P"&&(S.target===f.b.id||contains(f.b,S.target))) S.target="main"; Sfx.click(); changed(); }
+  return;
+ }
+ const dest = findList(S.prog, d.t.cid); let idx = d.t.idx;
+ // індекс у DOM рахує й сам блок, що перетягується — виправляємо
+ if(dest === f.list && f.i < idx) idx--;
+ f.list.splice(f.i,1); dest.splice(idx,0,f.b); Sfx.click(); changed();
+}
+$("pal").addEventListener("pointerdown", e => { const pi = e.target.closest(".pi"); if(!pi || !S) return; e.preventDefault(); startDrag(e, pi, "pal", pi.dataset.t); });
+$("prog").addEventListener("pointerdown", e => { const gr = e.target.closest(".gr"); if(!gr) return; e.preventDefault(); startDrag(e, gr.closest(".blk"), "blk", +gr.closest(".blk").dataset.id); });
+window.addEventListener("pointermove", moveDrag);
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", e => { if(D && e.pointerId === D.pid){ D = null; showPh(null); const g=$("ghost"); if(g) g.remove(); document.querySelectorAll(".dragging").forEach(x=>x.classList.remove("dragging")); } });
+$("pal").addEventListener("keydown", e => { const pi = e.target.closest(".pi"); if(pi && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); addBlock(pi.dataset.t); } });
+
+/* =========================================================
+   Виконання
+   ========================================================= */
+function markRun(path){
+ document.querySelectorAll(".run").forEach(e => e.classList.remove("run"));
+ if(!path) return;
+ path.forEach(id => { const el = document.querySelector('.blk[data-id="'+id+'"]'); if(!el) return; const rep = el.parentElement.classList.contains("rep") ? el.parentElement : null; (rep || el).classList.add("run"); });
+ const last = document.querySelector('.blk[data-id="'+path[path.length-1]+'"]'); if(last) last.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+function setBusy(b){ ["clrB","hintB","showB","menuB"].forEach(id => $(id).disabled = b); $("runB").textContent = b ? "⏹ Стоп" : "▶ Запустити"; $("stepB").disabled = b && !S.stepMode; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function anim(ms, fn){ return new Promise(res => { const t0 = performance.now(); (function f(t){ const k = Math.min(1, (t - t0)/ms); fn(k); draw(); if(k < 1 && S && S.busy) requestAnimationFrame(f); else res(); })(t0); }); }
+const inField = (x, y) => x > -1e-6 && y > -1e-6 && x < G + 1e-6 && y < G + 1e-6;
+function freshRun(){ RUN = {lines:[], x:S.p.sx, y:S.p.sy, h:0, part:null, i:0, out:false, col:"blue", rb:0}; S.ops = flatten(S.prog, []); }
+const penHex = R => R && R.col === "rainbow" ? RAINBOW[R.rb % RAINBOW.length] : (COL[R && R.col || "blue"][3]);
+async function doOp(o, animate){
+ markRun(o.path);
+ if(o.op === "C"){ RUN.col = o.c; Sfx.click(); if(animate) await sleep(fast ? 60 : 160); return true; }
+ if(o.op === "T"){
+  const h0 = RUN.h, h1 = h0 + o.a; Sfx.turn();
+  if(animate) await anim(Math.min(500, Math.abs(o.a) * (fast ? 1.6 : 3.4)), k => { RUN.h = h0 + (h1-h0)*k; });
+  RUN.h = (h1 % 360 + 360) % 360; return true;
+ }
+ for(let k=0;k<o.n;k++){
+  const x0 = RUN.x, y0 = RUN.y, a = RUN.h*Math.PI/180, x1 = x0 + Math.sin(a), y1 = y0 + Math.cos(a);
+  const out = !inField(x1, y1);
+  RUN.part = [x0, y0]; Sfx.step();
+  if(animate) await anim(fast ? 110 : 280, t => { const tt = out ? Math.min(t, .45) : t; RUN.x = x0 + (x1-x0)*tt; RUN.y = y0 + (y1-y0)*tt; });
+  if(out){ RUN.part = null; RUN.x = x0; RUN.y = y0; RUN.out = true; return false; }
+  RUN.part = null; RUN.x = x1; RUN.y = y1;
+  const kk = pkey(x0,y0,x1,y1); RUN.lines.push({x1:x0, y1:y0, x2:x1, y2:y1, k:kk, bad:!S.p.set.has(kk), h:RUN.h, op:RUN.i, c:penHex(RUN)}); if(RUN.col === "rainbow") RUN.rb++;
+  if(!S.busy && animate) return false;
+ }
+ return true;
+}
+function shake(){ const c = $("cvC"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); try{ navigator.vibrate && navigator.vibrate(120); }catch(_){} }
+async function run(){
+ if(S.busy){ stopRun(); draw(); return; }
+ if(!S.prog.length){ tip("Спершу склади програму з блоків 👈", "bad"); Sfx.err(); shake(); return; }
+ S.busy = true; S.stepMode = false; setBusy(true); freshRun();
+ for(RUN.i = 0; RUN.i < S.ops.length; RUN.i++){
+  const ok = await doOp(S.ops[RUN.i], true); if(!S || !S.busy) return;
+  if(!ok) break;
+  await sleep(fast ? 30 : 90);
+ }
+ finishRun();
+}
+async function step(){
+ if(S.busy && !S.stepMode) return;
+ if(!S.prog.length){ tip("Спершу склади програму з блоків 👈", "bad"); Sfx.err(); return; }
+ if(S.stepI == null){ freshRun(); S.stepI = 0; S.stepMode = true; }
+ if(S.stepping) return; S.stepping = true; S.busy = true;
+ const ok = await doOp(S.ops[S.stepI], true);
+ S.stepping = false; if(!S) return; S.stepI++; RUN.i = S.stepI;
+ if(!ok || S.stepI >= S.ops.length){ finishRun(); return; }
+ S.busy = false; tip("Крок "+S.stepI+" з "+S.ops.length+". Натисни «Крок» ще раз.", "", 1800);
+}
+function finishRun(){
+ const R = RUN; S.busy = false; S.stepI = null; S.stepMode = false; setBusy(false); markRun(null); draw();
+ const res = judge(R);
+ if(res.ok){ Sfx.win(); setTimeout(win, 650); }
+ else { Sfx.err(); shake(); tip(res.msg, "bad", 5200); }
+}
+
+/* ---------- перевірка й дитячі підказки ---------- */
+function judge(R){
+ const p = S.p;
+ if(R.out) return {ok:false, msg:"Ой! Черепашка дійшла до краю поля 🧱 Перевір числа у блоках «Вперед» і повороти."};
+ const got = new Set(R.lines.map(q => q.k));
+ const extra = R.lines.find(q => q.bad);
+ const missing = [...p.set].filter(k => !got.has(k)).length;
+ if(!extra && !missing) return {ok:true};
+ const kt = trace(S.ops, p.sx, p.sy, 0);
+ if(extra){
+  // перша зайва лінія: розбираємося, що сталося перед нею
+  const opIdx = extra.op; let pi = opIdx-1; while(pi >= 0 && S.ops[pi].op === "C") pi--; const prev = pi >= 0 ? S.ops[pi] : null;
+  const sameOpGood = R.lines.some(q => q.op === opIdx && !q.bad);
+  if(sameOpGood) return {ok:false, msg:"Лінія вийшла задовгою ✋ Зменш число в блоці «Вперед»."};
+  if(prev && prev.op === "T"){
+   const hm = extra.h - 2*prev.a, a = hm*Math.PI/180, km = pkey(extra.x1, extra.y1, extra.x1+Math.sin(a), extra.y1+Math.cos(a));
+   if(p.set.has(km)) return {ok:false, msg:"Черепашка повернула не в той бік 🔄 Спробуй «Поворот "+(prev.a > 0 ? "ліворуч" : "праворуч")+"»."};
+   for(const an of p.ang){ for(const sg of [1,-1]){ const hh = extra.h - prev.a + sg*an, b = hh*Math.PI/180; if(p.set.has(pkey(extra.x1, extra.y1, extra.x1+Math.sin(b), extra.y1+Math.cos(b)))) return {ok:false, msg:"Кут повороту не той 📐 Спробуй "+an+"°."}; } }
+  }
+  if(!prev){ return {ok:false, msg:"Черепашка спочатку дивиться вгору ⬆️ Подумай, куди їй треба рушити першою."}; }
+  return {ok:false, msg:"Черепашка пішла туди, де немає зразка 🙈 Натисни «Крок» і подивись, де програма помиляється."};
+ }
+ if(hasLoop(S.prog) && kt.sides < p.tr.sides && p.ops.every(o => o.op !== "T" || Math.abs(o.a) === Math.abs(p.ops.find(q=>q.op==="T").a)))
+  return {ok:false, msg:"Черепашка намалювала "+kt.sides+" "+plural(kt.sides,["сторону","сторони","сторін"])+" замість "+p.tr.sides+" — спробуй змінити число в циклі 🔁"};
+ const last = R.lines[R.lines.length-1];
+ if(last){ const a = R.h*Math.PI/180, kn = pkey(R.x, R.y, R.x+Math.sin(a), R.y+Math.cos(a)); if(p.set.has(kn) && !got.has(kn)) return {ok:false, msg:"Лінія закоротка 📏 Збільш число в блоці «Вперед» або додай ще команд."}; }
+ return {ok:false, msg:"Майже! Бракує ще "+missing+" "+plural(missing,["клітинки","клітинок","клітинок"])+" лінії — додай команди ✏️"};
+}
+
+/* ---------- підказки й показ шляху ---------- */
+function hint(){
+ const p = S.p; S.hints++;
+ const first = p.ops[0], loopB = p.ref.find(b => b.t === "P");
+ const name = o => o.op === "F" ? "Вперед "+o.n : (o.a > 0 ? "Поворот праворуч " : "Поворот ліворуч ")+Math.abs(o.a)+"°";
+ let msg;
+ if(S.hints === 1) msg = "Черепашка дивиться вгору ⬆️ Перша команда: «"+name(first)+"».";
+ else if(S.hints === 2) msg = loopB ? "У фігурі є шматок, що повторюється. Спробуй блок «Повтори "+loopB.n+"» 🔁" : "Порахуй клітинки кожної лінії й не забудь повороти між ними.";
+ else { const seq = p.ops.slice(0, Math.min(6, p.ops.length)).map(name).join(", "); msg = "Черепашка має пройти так: "+seq+(p.ops.length > 6 ? "…" : "."); }
+ tip("💡 "+msg, "good", 6500); Sfx.click();
+}
+async function showPath(){
+ if(S.busy || SHOW) return; SHOW = {k:0}; const n = S.p.tr.pieces.length; Sfx.click();
+ await new Promise(res => { const t0 = performance.now(), dur = Math.min(5000, 260*n); (function f(t){ if(!SHOW) return res(); SHOW.k = Math.min(n, (t - t0)/dur*n + .001); draw(); if(SHOW.k < n) requestAnimationFrame(f); else res(); })(t0); });
+ await sleep(900); SHOW = null; draw();
+}
+$("runB").onclick = run; $("stepB").onclick = step; $("hintB").onclick = hint; $("showB").onclick = showPath;
+$("clrB").onclick = () => { if(S.busy) return; if(!S.prog.length){ RUN = null; draw(); return; } S.prog = []; S.target = "main"; Sfx.click(); changed(); tip("Програму очищено 🧹", "", 1500); };
+
+/* =========================================================
+   Візуальна оболонка: маскот, конфеті, мініатюри
+   ========================================================= */
+const MASCOT = cls => '<svg class="mascot '+(cls||"")+'" viewBox="0 0 64 64" aria-hidden="true"><g class="wob">'+
+ '<path d="M9 41 l-6 3 6 2z" fill="#7BD389" stroke="#3B3355" stroke-width="2.4" stroke-linejoin="round"/>'+
+ '<ellipse cx="18" cy="48" rx="6" ry="5" fill="#7BD389" stroke="#3B3355" stroke-width="2.4"/><ellipse cx="39" cy="48" rx="6" ry="5" fill="#7BD389" stroke="#3B3355" stroke-width="2.4"/>'+
+ '<g class="head"><path d="M44 38 q4 -6 8 -6" stroke="#3B3355" stroke-width="2.4" fill="#7BD389"/><circle cx="53" cy="32" r="8.5" fill="#7BD389" stroke="#3B3355" stroke-width="2.6"/>'+
+ '<ellipse class="eye" cx="55.6" cy="30" rx="1.9" ry="2.6" fill="#3B3355"/><circle cx="56.4" cy="29" r=".7" fill="#fff"/><circle cx="57.2" cy="35" r="1.7" fill="#FF9F8F"/><path d="M52.5 36.2 q2.6 2 4.8 -.6" stroke="#3B3355" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>'+
+ '<path d="M7 43 C7 21 45 17 49 43 Z" fill="#3CCF9E" stroke="#3B3355" stroke-width="2.8" stroke-linejoin="round"/>'+
+ '<path d="M21 29 l6 -4 6 4 v6 l-6 4 -6 -4z" fill="#8EE6C4" stroke="#21A97B" stroke-width="1.8"/><path d="M12 38 l4 -4 5 1 v6 h-9z M33 34 l5 -1 5 4 -1 5 h-9z" fill="#8EE6C4" stroke="#21A97B" stroke-width="1.6"/>'+
+ '<path d="M6 43 H50" stroke="#3B3355" stroke-width="2.8" stroke-linecap="round"/><path d="M14 20 l3 -6 3 6" fill="#FFC83D" stroke="#3B3355" stroke-width="1.8" stroke-linejoin="round"/>'+
+ '</g></svg>';
+function confetti(){
+ try{ if(matchMedia("(prefers-reduced-motion: reduce)").matches) return; }catch(_){}
+ const c = document.createElement("div"); c.className = "confetti";
+ const cols = ["#FFC83D","#3CCF9E","#5BBEF5","#FF7F66","#B18CF5","#FF9FC8"];
+ let h = "";
+ for(let i=0;i<90;i++){
+  const star = i % 3 === 0, col = cols[i % cols.length];
+  h += '<i class="'+(star?"":"r")+'" style="--x:'+(Math.random()*100)+'vw;--s:'+(16+Math.random()*18)+'px;--c:'+col+';--d:'+(1.8+Math.random()*1.6)+'s;--dl:'+(Math.random()*.6)+'s;--dx:'+((Math.random()-.5)*180)+'px;--rt:'+((Math.random()-.5)*900)+'deg">'+(star?"★":"")+'</i>';
+ }
+ c.innerHTML = h; document.body.appendChild(c); setTimeout(() => c.remove(), 4200);
+}
+function thumbSVG(p){
+ let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9; p.tr.pts.forEach(([x,y])=>{mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mny=Math.min(mny,y);mxy=Math.max(mxy,y);});
+ const sp = Math.max(mxx-mnx, mxy-mny, 1), k = 80/sp, cx = (mnx+mxx)/2, cy = (mny+mxy)/2;
+ const fx = x => (50+(x-cx)*k).toFixed(1), fy = y => (50-(y-cy)*k).toFixed(1);
+ let d = "", px = null, py = null;
+ p.tr.pieces.forEach(q => { if(px === null || Math.abs(px-q.x1) > 1e-6 || Math.abs(py-q.y1) > 1e-6) d += "M"+fx(q.x1)+" "+fy(q.y1); d += "L"+fx(q.x2)+" "+fy(q.y2); px = q.x2; py = q.y2; });
+ return '<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="'+d+'"/><circle cx="'+fx(p.tr.pts[0][0])+'" cy="'+fy(p.tr.pts[0][1])+'" r="6"/></svg>';
+}
+
+/* =========================================================
+   Екрани
+   ========================================================= */
+const ov = $("ov"); let curTab = 0;
+function start(L, s){
+ const p = P(L, s); ov.hidden = true; $("tip").hidden = true; SHOW = null;
+ S = {p, prog:[], target:"main", hints:0, busy:false, stepI:null};
+ const sv = saved[L+"-"+s];
+ if(Array.isArray(sv)){ const fix = l => l.map(b => { b.id = uid++; if(b.t === "P") b.body = fix(b.body||[]); return b; }); S.prog = fix(JSON.parse(JSON.stringify(sv))); }
+ $("lvN").innerHTML = MASCOT() + '<span>' + LV[L].e + " " + LV[L].n + " · " + (s+1) + "/15</span>";
+ $("task").innerHTML = '<span class="emo" aria-hidden="true">✏️</span> Намалюй: '+esc(p.name)+'<small>Черепашка стоїть на жовтій крапці й дивиться вгору. Повтори сірий пунктир.'+' Кут повороту вибирай у списку. А блок 🎨 «Колір» змінює колір лінії — малюй як хочеш!'+'</small>';
+ palette(); stopRun(); render(); resize();
+}
+function win(){
+ const p = S.p, n = countM(S.prog), loopMiss = p.loop && !hasLoop(S.prog);
+ let st = n <= p.opt ? 3 : n <= p.opt + 3 ? 2 : 1; if(loopMiss) st = Math.min(st, 2);
+ const key = p.L+"-"+p.s; if(st > (best[key]||0)){ best[key] = st; try{ localStorage.setItem("fi_ch", JSON.stringify(best)); }catch(_){} }
+ let s3 = ""; for(let k=0;k<3;k++) s3 += '<span class="'+(k < st ? "on" : "")+'">★</span>';
+ const L = p.L, s = p.s;
+ const nxt = s < 14 ? '<button class="btn" id="nx" type="button">Далі → завдання '+(s+2)+'</button>' : (L < 2 ? '<button class="btn" id="nx" type="button">Далі → '+LV[L+1].e+' «'+LV[L+1].n+'»</button>' : '');
+ const adv = st === 3 ? "Найкоротша програма! Ти справжній програміст 🏆" : loopMiss ? "Фігура правильна! А з блоком «Повтори» програма буде коротшою 🔁" : "Фігура правильна! Спробуй скласти програму з меншої кількості блоків.";
+ ov.innerHTML = '<div class="panel" role="dialog" aria-labelledby="rh"><h1 id="rh">'+MASCOT()+(st===3?"Чудово! ✨":st===2?"Молодець! 👏":"Готово! 🎉")+'</h1><div class="big3" aria-label="'+st+' з 3 зірок">'+s3+'</div><p>'+adv+'</p><p class="note">Блоків у програмі: '+n+' · найкоротша: '+p.opt+'</p><p class="fact">💡 '+FACTS[L]+'</p><div class="row">'+nxt+'<button class="btn w" id="rp" type="button">↺ Ще раз</button><button class="btn w" id="mn" type="button">☰ Завдання</button></div></div>';
+ ov.hidden = false; confetti();
+ if($("nx")) $("nx").onclick = () => { if(s < 14) start(L, s+1); else start(L+1, 0); };
+ $("rp").onclick = () => { ov.hidden = true; RUN = null; draw(); };
+ $("mn").onclick = () => menu(L);
+ ($("nx") || $("rp")).focus({preventScroll:true});
+}
+const THUMBS = {};
+function menu(tab){
+ if(S) stopRun();
+ $("tip").hidden = true; if(tab != null) curTab = tab;
+ const tabs = LV.map((l,i) => { let n = 0; for(let s=0;s<15;s++) n += best[i+"-"+s] || 0; return '<button class="tab t'+i+'" role="tab" type="button" data-t="'+i+'" aria-selected="'+(i===curTab)+'"><span class="emo" aria-hidden="true">'+l.e+'</span><span>'+l.n+'<small>'+l.a+' · ★ '+n+'/45</small></span></button>'; }).join("");
+ let nx = 0; while(nx < 14 && best[curTab+"-"+nx]) nx++;
+ let lv = "";
+ for(let s=0;s<15;s++){
+  const k = curTab+"-"+s, b = best[k] || 0; let st = ""; for(let j=0;j<3;j++) st += j < b ? "★" : "☆";
+  if(!THUMBS[k]) THUMBS[k] = thumbSVG(P(curTab, s));
+  const cur = s === nx && !b, rot = ((s*37)%7 - 3) * .7;
+  lv += '<button class="lvb'+(b?" done":"")+(cur?" cur":"")+'" style="--rot:'+rot+'deg" type="button" data-s="'+s+'" aria-label="Завдання '+(s+1)+': '+esc(LV[curTab].tasks[s][0])+(cur?" — ти тут":"")+'">'+(cur?'<span class="badge">Ти тут! 👇</span>':'')+THUMBS[k]+'<span>'+(s+1)+'. '+esc(LV[curTab].tasks[s][0])+'</span><span class="st" aria-label="'+b+' з 3 зірок">'+st+'</span></button>';
+ }
+ ov.innerHTML = '<div class="panel t'+curTab+'" role="dialog" aria-labelledby="mh"><h1 id="mh">'+MASCOT()+'Черепашка-художник</h1><p>Склади програму з команд, і черепашка намалює фігуру.</p><div class="tabs" role="tablist">'+tabs+'</div><div class="lvls">'+lv+'</div><div class="row"><button class="btn g" id="go" type="button">▶ Почати завдання '+(nx+1)+'</button><button class="btn w" id="ab" type="button">ℹ Про гру</button></div></div>';
+ ov.hidden = false;
+ ov.querySelectorAll("[data-t]").forEach(b => b.onclick = () => menu(+b.dataset.t));
+ ov.querySelectorAll("[data-s]").forEach(b => b.onclick = () => start(curTab, +b.dataset.s));
+ $("go").onclick = () => start(curTab, nx); $("ab").onclick = intro; $("go").focus({preventScroll:true});
+}
+function intro(){
+ ov.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ih"><h1 id="ih">'+MASCOT()+'Черепашка-художник</h1><p>Тренажер з алгоритмів і циклів</p><div class="info">'+
+  '<div class="ib"><h2>🎯 Мета гри</h2><p>Скласти програму з команд так, щоб черепашка обійшла сірий пунктир і намалювала таку саму фігуру: квадрат, сходинки, будиночок чи зірку.</p></div>'+
+  '<div class="ib"><h2>🧩 Команди</h2><ul><li><b>⬆️ Вперед N</b> — пройти N клітинок і намалювати лінію</li><li><b>↻ Праворуч</b> і <b>↺ Ліворуч</b> — повернутися на місці</li><li><b>🔁 Повтори N</b> — виконати вкладені команди N разів</li><li><b>🎨 Колір</b> — змінити колір лінії (навіть веселка!)</li></ul></div>'+
+  '<div class="ib"><h2>🧠 Які навички тренуються</h2><ul><li>Складати й перевіряти алгоритм крок за кроком</li><li>Помічати повтори й записувати їх циклом</li><li>Шукати й виправляти помилки в програмі</li><li>Кути й многокутники: 90°, 120°, 60°…</li></ul></div>'+
+  '<div class="ib"><h2>⭐ Для кого</h2><p><span class="age">7–10 років</span><span class="age">2–4 клас</span></p><ul style="margin-top:8px"><li><b>🐣 Перші кроки</b>: лінії, прямі кути, перші цикли</li><li><b>🔁 Магія циклів</b>: цикли й цикл у циклі</li><li><b>⭐ Зоряний майстер</b>: різні кути, многокутники й зірки</li></ul><p style="margin-top:8px">3 зірки — за правильну фігуру найкоротшою програмою.</p></div>'+
+  '</div><div class="row"><button class="btn g" id="toL" type="button">Далі — до завдань →</button></div></div>';
+ ov.hidden = false; $("toL").onclick = () => menu(); $("toL").focus({preventScroll:true});
+}
+$("menuB").onclick = () => menu();
+
+/* тестовий інтерфейс */
+window.CH = {
+ P, start, parse, countB,
+ setProg(src){ S.prog = parse(src); S.target = "main"; changed(); },
+ async runFast(){ const f = fast; fast = true; await run(); fast = f; },
+ check(src, L, s){ const p = P(L, s), ops = flatten(parse(src), []), t = trace(ops, p.sx, p.sy, 0), got = new Set(t.pieces.map(q=>q.k)); return t.pieces.every(q => p.set.has(q.k)) && [...p.set].every(k => got.has(k)); },
+ st(){ return S && {prog:S.prog, busy:S.busy, ops:S.ops && S.ops.length}; },
+ judgeSrc(src){ S.prog = parse(src); freshRun(); for(const o of S.ops){ /* швидке виконання без анімації */ if(o.op==="C") continue; if(o.op==="T"){ RUN.h=(RUN.h+o.a+360)%360; continue; } for(let k=0;k<o.n;k++){ const a=RUN.h*Math.PI/180,x1=RUN.x+Math.sin(a),y1=RUN.y+Math.cos(a); if(!inField(x1,y1)){ RUN.out=true; break; } const kk=pkey(RUN.x,RUN.y,x1,y1); RUN.lines.push({x1:RUN.x,y1:RUN.y,x2:x1,y2:y1,k:kk,bad:!S.p.set.has(kk),h:RUN.h,op:S.ops.indexOf(o)}); RUN.x=x1; RUN.y=y1; } if(RUN.out) break; } const r = judge(RUN); RUN = null; render(); return r; }
+};
+intro();
+})();
+</script>
+</body>
+</html>
